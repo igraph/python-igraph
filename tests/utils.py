@@ -52,3 +52,14 @@ def temporary_file(content=None, mode=None, binary=False):
 
 
 is_pypy = platform.python_implementation() == "PyPy"
+
+
+class BadBool:
+    """Object whose conversion to a boolean raises an exception.
+
+    Used to test that errors raised while converting a Python object to a
+    boolean are propagated correctly from the C extension.
+    """
+
+    def __bool__(self):
+        raise ValueError("Cannot convert to boolean.")
