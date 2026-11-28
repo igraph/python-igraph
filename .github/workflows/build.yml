@@ -18,8 +18,8 @@ env:
   PIP_PREFER_BINARY: 1
 
 jobs:
-  build_wheel_linux:
-    name: Build wheels on Linux (x86_64)
+  build_wheel_linux_manylinux:
+    name: Build wheels on Linux (x86_64/manylinux)
     runs-on: ubuntu-22.04
     steps:
       - uses: actions/checkout@v7
@@ -33,6 +33,20 @@ jobs:
           CIBW_BEFORE_BUILD: "yum install -y flex bison libxml2-devel zlib-devel cairo-devel && pip install -U cmake pip setuptools wheel && python setup.py build_c_core"
           CIBW_BUILD: "*-manylinux_x86_64"
 
+      - uses: actions/upload-artifact@v7
+        with:
+          name: wheels-linux-x86_64-manylinux
+          path: ./wheelhouse/*.whl
+
+  build_wheel_linux_musllinux:
+    name: Build wheels on Linux (x86_64/musllinux)
+    runs-on: ubuntu-22.04
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          submodules: true
+          fetch-depth: 0
+
       - name: Build wheels (musllinux)
         uses: pypa/cibuildwheel@v4.3.5
         env:
@@ -42,7 +56,7 @@ jobs:
 
       - uses: actions/upload-artifact@v7
         with:
-          name: wheels-linux-x86_64
+          name: wheels-linux-x86_64-musllinux
           path: ./wheelhouse/*.whl
 
   build_wheel_linux_aarch64_manylinux:
