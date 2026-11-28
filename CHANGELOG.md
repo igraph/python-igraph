@@ -11,6 +11,24 @@
 - Dropped support for Python 3.9 and 3.10 as they have reached their end of
   life. The minimum supported Python version is now 3.11.
 
+- Weights and capacities given to `Graph.pagerank()`,
+  `Graph.personalized_pagerank()`, `Graph.constraint()` and the flow and cut
+  functions (`Graph.maxflow()`, `Graph.mincut()`, `Graph.st_mincut()`,
+  `Graph.all_st_mincuts()`, `Graph.gomory_hu_tree()` and their `_value`
+  variants) are now validated in the same way as in other functions:
+  non-numeric or missing values raise `ValueError` instead of being replaced
+  by 1, and any sequence, not only a list, is accepted.
+
+- Unknown attribute names given as weights or other per-vertex or per-edge
+  numeric arguments now raise `KeyError` in all functions, not
+  `InternalError`.
+
+### Fixed
+
+- `Graph.Chung_Lu()`, `Graph.Establishment()`, `Graph.layout_umap()` and
+  `umap_compute_weights()` no longer truncate their real-valued vector
+  arguments to integers.
+
 ## 1.0.1 - 2025-12-26
 
 ### Changed
