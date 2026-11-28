@@ -27,6 +27,9 @@
   its documentation. The default of `loops` is now `False`, as documented
   (#883).
 
+- `Graph.assortativity_nominal()` raised a `SystemError` whenever the `weights`
+  argument was given, because the argument was not parsed.
+
 ## 1.0.1 - 2025-12-26
 
 ### Changed

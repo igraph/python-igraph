@@ -4091,7 +4091,7 @@ PyObject *igraphmodule_Graph_assortativity_nominal(igraphmodule_GraphObject *sel
   igraph_vector_int_t *types = 0;
   igraph_vector_t *weights = 0;
 
-  if (!PyArg_ParseTupleAndKeywords(args, kwds, "O|pp", kwlist, &types_o, &directed, &normalized, &weights_o))
+  if (!PyArg_ParseTupleAndKeywords(args, kwds, "O|ppO", kwlist, &types_o, &directed, &normalized, &weights_o))
     return NULL;
 
   if (igraphmodule_attrib_to_vector_int_t(types_o, self, &types, ATTRIBUTE_TYPE_VERTEX))

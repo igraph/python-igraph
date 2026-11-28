@@ -662,6 +662,15 @@ class MiscTests(unittest.TestCase):
         g = Graph(4, [(0, 1), (0, 2), (1, 2), (0, 3), (1, 3)])
         self.assertTrue(isinstance(g.constraint(), list))  # TODO check more
 
+    def testAssortativityNominal(self):
+        g = Graph.Ring(4)
+        types = [0, 1, 0, 1]
+        self.assertEqual(g.assortativity_nominal(types), -1.0)
+        # The weights argument must be accepted, both as a keyword and as a
+        # positional argument
+        self.assertEqual(g.assortativity_nominal(types, weights=None), -1.0)
+        self.assertEqual(g.assortativity_nominal(types, True, True, None), -1.0)
+
     def testTopologicalSorting(self):
         g = Graph(5, [(0, 1), (0, 2), (1, 2), (1, 3), (2, 3)], directed=True)
         self.assertTrue(g.topological_sorting() == [0, 4, 1, 2, 3])
