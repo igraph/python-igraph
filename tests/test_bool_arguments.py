@@ -1,6 +1,7 @@
 import unittest
 
 from igraph import Graph, is_graphical
+from igraph._igraph import _intersection, _union
 
 from .utils import BadBool
 
@@ -37,6 +38,16 @@ class BooleanArgumentTests(unittest.TestCase):
         self.assertRaises(ValueError, Graph.Ring, 5, directed=bad)
         self.assertRaises(ValueError, Graph.Erdos_Renyi, 5, 0.5, loops=bad)
         self.assertRaises(ValueError, is_graphical, [1, 1], loops=bad)
+
+    def testUnionIntersectionEdgemaps(self):
+        g = self.g
+        self.assertEqual(_union([g, g], False).ecount(), 5)
+        self.assertEqual(_intersection([g, g], False).ecount(), 5)
+        # The edgemaps argument is optional
+        self.assertEqual(_union([g, g]).ecount(), 5)
+        self.assertEqual(_intersection([g, g]).ecount(), 5)
+        self.assertRaises(ValueError, _union, [g, g], BadBool())
+        self.assertRaises(ValueError, _intersection, [g, g], BadBool())
 
     @unittest.skipIf(np is None, "test case depends on NumPy")
     def testNumPyArrayArgument(self):
