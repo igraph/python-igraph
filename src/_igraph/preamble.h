@@ -25,7 +25,7 @@
 
 #ifndef PY_IGRAPH_ALLOW_ENTIRE_PYTHON_API
 #  ifndef Py_LIMITED_API
-#    define Py_LIMITED_API 0x03090000
+#    define Py_LIMITED_API 0x030B0000
 #  endif
 #endif
 

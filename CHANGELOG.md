@@ -11,6 +11,9 @@
 - Dropped support for Python 3.9 and 3.10 as they have reached their end of
   life. The minimum supported Python version is now 3.11.
 
+- The `abi3` wheels now target the stable ABI of Python 3.11 and are tagged
+  `cp311-abi3` instead of `cp39-abi3`.
+
 ## 1.0.1 - 2025-12-26
 
 ### Changed

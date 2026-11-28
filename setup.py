@@ -907,19 +907,19 @@ if bdist_wheel is not None:
         def get_tag(self):
             python, abi, plat = super().get_tag()
             if python.startswith("cp"):
-                # on CPython, our wheels are abi3 and compatible back to 3.9
-                return "cp39", "abi3", plat
+                # on CPython, our wheels are abi3 and compatible back to 3.11
+                return "cp311", "abi3", plat
 
             return python, abi, plat
 
 else:
     bdist_wheel_abi3 = None
 
-# We are going to build an abi3 wheel if we are at least on CPython 3.9.
+# We are going to build an abi3 wheel if we are at least on CPython 3.11.
 should_build_abi3_wheel = (
     bdist_wheel_abi3
     and platform.python_implementation() == "CPython"
-    and sys.version_info >= (3, 9)
+    and sys.version_info >= (3, 11)
 )
 
 ###########################################################################
@@ -939,7 +939,7 @@ sources = glob.glob(os.path.join("src", "_igraph", "*.c"))
 sources.append(os.path.join("src", "_igraph", "force_cpp_linker.cpp"))
 macros = []
 if should_build_abi3_wheel:
-    macros.append(("Py_LIMITED_API", "0x03090000"))
+    macros.append(("Py_LIMITED_API", "0x030B0000"))
 igraph_extension = Extension(
     "igraph._igraph",
     sources=sources,
