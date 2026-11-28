@@ -725,7 +725,7 @@ PyObject *igraphmodule_umap_compute_weights(
       PyErr_NoMemory();
       return NULL;
     }
-    if (igraphmodule_PyObject_to_vector_t(dist_o, dist, 0)) {
+    if (igraphmodule_PyObject_float_to_vector_t(dist_o, dist)) {
       free(dist);
       return NULL;
     }

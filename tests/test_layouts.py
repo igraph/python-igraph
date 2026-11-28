@@ -406,9 +406,10 @@ class LayoutAlgorithmTests(unittest.TestCase):
         # NOTE: you need a directed graph to make sense of the symmetryzation
         g = Graph(edges, directed=True)
         weights = umap_compute_weights(g, dist)
-        self.assertEqual(
-            weights, [1.0, 1.0, 1.0, 1.1253517471925912e-07, 6.14421235332821e-06, 0.0]
-        )
+        expected = [1.0, 1.0, 1.0, 2.760772572037209e-06, 9.166087736247617e-06, 0.0]
+        self.assertEqual(len(weights), len(expected))
+        for w, e in zip(weights, expected):
+            self.assertAlmostEqual(w, e, places=12)
 
     def testLGL(self):
         g = Graph.Barabasi(100)

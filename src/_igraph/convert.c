@@ -1966,6 +1966,35 @@ int igraphmodule_PyObject_to_edgelist(
 
 /**
  * \ingroup python_interface_conversion
+ * \brief Checks whether a vertex or edge attribute with the given name exists
+ *
+ * Raises a \c KeyError if it does not.
+ *
+ * \param self the Python Graph object whose attributes are queried
+ * \param name the attribute name (a Python string)
+ * \param attr_type \c ATTRIBUTE_TYPE_VERTEX or \c ATTRIBUTE_TYPE_EDGE
+ * \return 0 if the attribute exists, 1 otherwise (with an exception set)
+ */
+static int igraphmodule_i_check_attribute_exists(igraphmodule_GraphObject *self,
+    PyObject *name, int attr_type) {
+  PyObject *dict = ATTR_STRUCT_DICT(&self->g)[
+    attr_type == ATTRIBUTE_TYPE_VERTEX ? ATTRHASH_IDX_VERTEX : ATTRHASH_IDX_EDGE
+  ];
+
+  if (PyDict_GetItemWithError(dict, name) != NULL) {
+    return 0;
+  }
+
+  if (!PyErr_Occurred()) {
+    PyErr_Format(PyExc_KeyError, "No %s attribute named %R.",
+                 attr_type == ATTRIBUTE_TYPE_VERTEX ? "vertex" : "edge", name);
+  }
+
+  return 1;
+}
+
+/**
+ * \ingroup python_interface_conversion
  * \brief Converts an attribute name or a sequence to a vector_t
  *
  * This function is useful for the interface of igraph C calls accepting
@@ -2005,7 +2034,16 @@ int igraphmodule_attrib_to_vector_t(PyObject *o, igraphmodule_GraphObject *self,
     igraph_attribute_type_t at;
     igraph_attribute_elemtype_t et;
     igraph_int_t n;
-    char *name = igraphmodule_PyUnicode_CopyAsString(o);
+    char *name;
+
+    if (igraphmodule_i_check_attribute_exists(self, o, attr_type)) {
+      return 1;
+    }
+
+    name = igraphmodule_PyUnicode_CopyAsString(o);
+    if (name == NULL) {
+      return 1;
+    }
 
     if (attr_type == ATTRIBUTE_TYPE_VERTEX) {
       et = IGRAPH_ATTRIBUTE_VERTEX;
@@ -2215,7 +2253,16 @@ int igraphmodule_attrib_to_vector_bool_t(PyObject *o, igraphmodule_GraphObject *
     /* First, check if the attribute is a "real" boolean */
     igraph_attribute_type_t at;
     igraph_attribute_elemtype_t et;
-    char *name = igraphmodule_PyUnicode_CopyAsString(o);
+    char *name;
+
+    if (igraphmodule_i_check_attribute_exists(self, o, attr_type)) {
+      return 1;
+    }
+
+    name = igraphmodule_PyUnicode_CopyAsString(o);
+    if (name == NULL) {
+      return 1;
+    }
 
     if (attr_type == ATTRIBUTE_TYPE_VERTEX) {
       et = IGRAPH_ATTRIBUTE_VERTEX;
@@ -3874,75 +3921,61 @@ int igraphmodule_PyObject_to_es_t(PyObject *o, igraph_es_t *es, igraph_t *graph,
  * \brief Tries to interpret a Python object as a numeric attribute value list
  *
  * \param o the Python object
- * \param v the \c igraph_vector_t which will contain the result
- * \param g a \c igraphmodule_GraphObject object or \c NULL - used when the
- * provided Python object is not a list and we're trying to interpret it as
- * an attribute name.
- * \param type the attribute type (graph = 0, vertex = 1, edge = 2) to be used
- * \param def default value if the attribute name supplied is \c None
- * if \c o is not a list.
+ * \param v the \c igraph_vector_t which will contain the result. It must be
+ *        uninitialized; it is initialized only when the function succeeds.
+ * \param g a \c igraphmodule_GraphObject object, used to determine the
+ *        number of vertices or edges and to look up attributes by name.
+ * \param type the attribute type (\c ATTRHASH_IDX_VERTEX or
+ *        \c ATTRHASH_IDX_EDGE)
+ * \param def the value to fill the vector with if \c o is \c None
  * \return 0 if everything was OK, 1 otherwise
  *
- * If the Python object is not a list, tries to interpret it as an attribute
- * name.
+ * If the Python object is \c None, the result is a vector of length equal
+ * to the number of vertices or edges, filled with \p def. Otherwise the
+ * object is converted with \ref igraphmodule_attrib_to_vector_t, i.e. it is
+ * interpreted as an attribute name if it is a string and as a sequence of
+ * numbers otherwise. Non-numeric values raise an exception.
  */
 int igraphmodule_PyObject_to_attribute_values(PyObject *o,
                           igraph_vector_t *v,
                           igraphmodule_GraphObject* g,
                           int type, igraph_real_t def) {
-  PyObject* list = o;
-  Py_ssize_t i, n;
+  igraph_vector_t *result = NULL;
+  int attr_type;
+  igraph_int_t n;
 
   if (o == NULL) {
     return 1;
   }
 
-  if (o == Py_None) {
-    if (type == ATTRHASH_IDX_VERTEX) {
-      n = igraph_vcount(&g->g);
-    } else if (type == ATTRHASH_IDX_EDGE) {
-      n = igraph_ecount(&g->g);
-    } else {
-      n = 1;
-    }
+  if (type == ATTRHASH_IDX_VERTEX) {
+    attr_type = ATTRIBUTE_TYPE_VERTEX;
+    n = igraph_vcount(&g->g);
+  } else if (type == ATTRHASH_IDX_EDGE) {
+    attr_type = ATTRIBUTE_TYPE_EDGE;
+    n = igraph_ecount(&g->g);
+  } else {
+    PyErr_SetString(PyExc_ValueError, "Only vertex and edge attributes are supported.");
+    return 1;
+  }
 
+  if (o == Py_None) {
     if (igraph_vector_init(v, n)) {
+      igraphmodule_handle_igraph_error();
       return 1;
     }
-
     igraph_vector_fill(v, def);
     return 0;
   }
 
-  if (!PyList_Check(o)) {
-    list = PyDict_GetItem(((PyObject**)g->g.attr)[type], o);
-    if (!list) {
-      if (!PyErr_Occurred())
-    PyErr_SetString(PyExc_KeyError, "Attribute does not exist");
-      return 1;
-    }
-  }
-
-  n = PyList_Size(list);
-  if (igraph_vector_init(v, n)) {
+  if (igraphmodule_attrib_to_vector_t(o, g, &result, attr_type)) {
     return 1;
   }
 
-  for (i = 0; i < n; i++) {
-    PyObject *item = PyList_GetItem(list, i);
-    if (!item) {
-      igraph_vector_destroy(v);
-      return 1;
-    }
-
-    if (PyLong_Check(item)) {
-      VECTOR(*v)[i] = PyLong_AsLong(item);
-    } else if (PyFloat_Check(item)) {
-      VECTOR(*v)[i] = PyFloat_AsDouble(item);
-    } else {
-      VECTOR(*v)[i] = def;
-    }
-  }
+  /* result is not NULL because o is not None; take ownership of its
+   * storage */
+  *v = *result;
+  free(result);
 
   return 0;
 }
