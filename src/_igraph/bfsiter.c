@@ -51,7 +51,7 @@ PyObject* igraphmodule_BFSIter_new(igraphmodule_GraphObject *g, PyObject *root, 
     return NULL;
   }
 
-  Py_INCREF(g);
+  Py_INCREF((PyObject*)g);
   self->gref = g;
   self->graph = &g->g;
 
@@ -121,7 +121,7 @@ static int igraphmodule_BFSIter_traverse(igraphmodule_BFSIterObject *self,
 				  visitproc visit, void *arg) {
   RC_TRAVERSE("BFSIter", self);
   Py_VISIT(self->gref);
-  Py_VISIT(Py_TYPE(self));
+  Py_VISIT(Py_TYPE((PyObject*)self));
   return 0;
 }
 
@@ -156,7 +156,7 @@ static void igraphmodule_BFSIter_dealloc(igraphmodule_BFSIterObject* self) {
 }
 
 static PyObject* igraphmodule_BFSIter_iter(igraphmodule_BFSIterObject* self) {
-  Py_INCREF(self);
+  Py_INCREF((PyObject*)self);
   return (PyObject*)self;
 }
 

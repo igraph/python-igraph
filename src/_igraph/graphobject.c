@@ -47,7 +47,7 @@ PyTypeObject* igraphmodule_GraphType;
 
 #define CREATE_GRAPH(py_graph, c_graph) { \
   py_graph = (igraphmodule_GraphObject*) igraphmodule_Graph_subclass_from_igraph_t( \
-    Py_TYPE(self), &c_graph \
+    Py_TYPE((PyObject*)self), &c_graph \
   ); \
   if (py_graph == NULL) { igraph_destroy(&c_graph); } \
 }
@@ -140,7 +140,7 @@ int igraphmodule_Graph_traverse(igraphmodule_GraphObject * self,
     }
   }
 
-  Py_VISIT(Py_TYPE(self));
+  Py_VISIT(Py_TYPE((PyObject*)self));
 
   return 0;
 }
@@ -4582,7 +4582,7 @@ PyObject *igraphmodule_Graph_bipartite_projection(igraphmodule_GraphObject * sel
   if (p_g2) {
     CREATE_GRAPH(result2, g2);
     if (result2 == NULL) {
-      Py_XDECREF(result1);
+      Py_XDECREF((PyObject*)result1);
       return NULL;
     }
   }
@@ -5152,7 +5152,7 @@ PyObject *igraphmodule_Graph_decompose(igraphmodule_GraphObject * self,
   /* We have to create a Python igraph object for every graph returned. During
    * the conversion, the graph list will be emptied as the Python list we return
    * from the conversion function takes ownership of all the graphs */
-  list = igraphmodule_graph_list_t_to_PyList(&components, Py_TYPE(self));
+  list = igraphmodule_graph_list_t_to_PyList(&components, Py_TYPE((PyObject*)self));
   if (!list) {
       igraph_graph_list_destroy(&components);
       return 0;
@@ -7054,7 +7054,7 @@ PyObject *igraphmodule_Graph_simplify(igraphmodule_GraphObject * self,
   }
 
   igraph_attribute_combination_destroy(&comb);
-  Py_INCREF(self);
+  Py_INCREF((PyObject*)self);
 
   return (PyObject *) self;
 }

@@ -32,4 +32,11 @@
 #define PY_SSIZE_T_CLEAN
 #include <Python.h>
 
+/* Python.h stops including these standard headers when Py_LIMITED_API is
+ * 3.11 or later, but the extension relies on them. */
+#include <errno.h>
+#include <stdio.h>
+#include <stdlib.h>
+#include <string.h>
+
 #endif /* PYTHON_IGRAPH_PREAMBLE_H */

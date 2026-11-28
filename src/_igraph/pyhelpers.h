@@ -52,7 +52,7 @@ char* igraphmodule_PyUnicode_CopyAsString(PyObject* string);
 /* Calling Py_DECREF() on heap-allocated types in tp_dealloc was not needed
  * before Python 3.8 (see Python issue 35810) */
 #define PY_FREE_AND_DECREF_TYPE(obj, base_type) {    \
-  PyTypeObject* _tp = Py_TYPE(obj);       \
+  PyTypeObject* _tp = Py_TYPE((PyObject*)(obj));       \
   ((freefunc)PyType_GetSlot(_tp, Py_tp_free))(obj); \
   Py_DECREF(_tp); \
 }
