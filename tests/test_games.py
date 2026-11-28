@@ -82,6 +82,33 @@ class GameTests(unittest.TestCase):
         self.assertFalse(g.is_directed())
         self.assertTrue(g.is_tree())
 
+    def testChungLu(self):
+        # Non-integer weights must not be truncated: with integer truncation,
+        # all weights below would become zero and the graph would have no edges.
+        g = Graph.Chung_Lu([0.9] * 1000)
+        self.assertEqual(g.vcount(), 1000)
+        self.assertGreater(g.ecount(), 0)
+
+        g = Graph.Chung_Lu([0.9] * 1000, [0.9] * 1000)
+        self.assertTrue(g.is_directed())
+        self.assertGreater(g.ecount(), 0)
+
+        self.assertRaises(ValueError, Graph.Chung_Lu, ["a", "b"])
+        self.assertRaises(InternalError, Graph.Chung_Lu, [1, -1])
+
+    def testEstablishment(self):
+        # Non-integer type probabilities must not be truncated to zero
+        g = Graph.Establishment(10, 2, [0.3, 0.7], [[1, 1], [1, 1]])
+        self.assertEqual(g.vcount(), 10)
+        self.assertGreater(g.ecount(), 0)
+
+        self.assertRaises(
+            ValueError, Graph.Establishment, 10, 2, ["a", "b"], [[1, 1], [1, 1]]
+        )
+        self.assertRaises(
+            InternalError, Graph.Establishment, 10, 2, [0.5, -0.5], [[1, 1], [1, 1]]
+        )
+
     def testWattsStrogatz(self):
         g = Graph.Watts_Strogatz(1, 20, 1, 0.2)
         self.assertTrue(isinstance(g, Graph) and g.vcount() == 20 and g.ecount() == 20)
