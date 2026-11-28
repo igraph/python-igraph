@@ -280,13 +280,15 @@ jobs:
         id: os-version
         run: echo "version=$(lsb_release -rs)" >> "$GITHUB_OUTPUT"
 
-      - name: Cache installed C core
+      # sdist needs the parser sources generated in vendor/build, so cache that too
+      - name: Cache C core build
         id: cache-c-core
         uses: actions/cache@v5
         with:
           path: |
+            vendor/build
             vendor/install
-          key: C-core-cache-${{ runner.os }}-${{ steps.os-version.outputs.version }}-${{ hashFiles('.git/modules/vendor/source/igraph/HEAD') }}
+          key: C-core-build-sdist-v1-${{ runner.os }}-${{ steps.os-version.outputs.version }}-${{ hashFiles('.git/modules/vendor/source/igraph/HEAD') }}
 
       - name: Install OS dependencies
         if: steps.cache-c-core.outputs.cache-hit != 'true' # Only needed when building the C core
