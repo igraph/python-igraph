@@ -17,6 +17,10 @@
   passing a NumPy array with more than one element) are now propagated
   correctly instead of being treated as `True` and left pending.
 
+- `Graph.complementer()` incorrectly added loop edges by default, contrary to
+  its documentation. The default of `loops` is now `False`, as documented
+  (#883).
+
 ## 1.0.1 - 2025-12-26
 
 ### Changed

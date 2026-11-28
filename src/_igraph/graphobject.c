@@ -11654,7 +11654,7 @@ PyObject *igraphmodule_Graph_complementer(igraphmodule_GraphObject * self,
 {
   static char *kwlist[] = { "loops", NULL };
   igraphmodule_GraphObject *result_o;
-  int o = 1;
+  int o = 0;
   igraph_t g;
 
   if (!PyArg_ParseTupleAndKeywords(args, kwds, "|p", kwlist, &o))
