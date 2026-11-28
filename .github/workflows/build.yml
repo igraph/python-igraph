@@ -166,8 +166,12 @@ jobs:
           path: ./wheelhouse/*.whl
 
   build_wheel_wasm:
-    name: Build wheels for WebAssembly
+    name: Build wheels for WebAssembly (${{ matrix.python }})
     runs-on: ubuntu-22.04
+    strategy:
+      matrix:
+        # One job per Pyodide version, because each one builds its own C core
+        python: [cp313, cp314, cp315]
 
     steps:
       - uses: actions/checkout@v7
@@ -179,6 +183,7 @@ jobs:
         uses: pypa/cibuildwheel@v4.3.5
         env:
           CIBW_PLATFORM: pyodide
+          CIBW_BUILD: "${{ matrix.python }}-pyodide_wasm32"
           # Each Pyodide version uses a different Emscripten version and exception
           # model, so the C core must not be reused between builds
           CIBW_BEFORE_BUILD: "rm -rf vendor/build vendor/install"
@@ -186,7 +191,7 @@ jobs:
 
       - uses: actions/upload-artifact@v7
         with:
-          name: wheels-wasm
+          name: wheels-wasm-${{ matrix.python }}
           path: ./wheelhouse/*.whl
           if-no-files-found: error
 
