@@ -1063,7 +1063,7 @@ extern PyObject* igraphmodule_InternalError;
 extern PyObject* igraphmodule_arpack_options_default;
 
 #define INITERROR return NULL
-PyObject* PyInit__igraph(void)
+PyMODINIT_FUNC PyInit__igraph(void)
 {
   PyObject* m;
   static void *PyIGraph_API[PyIGraph_API_pointers];

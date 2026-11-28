@@ -535,6 +535,12 @@ class BuildConfiguration:
                         "-fdiagnostics-color",
                     ]
 
+                # Export only the module initialization function from the
+                # extension; everything else is internal. MSVC does this by
+                # default. Other extensions should use the C API capsule.
+                if not building_on_windows_msvc():
+                    buildcfg.extra_compile_args.append("-fvisibility=hidden")
+
                 # Add extra libraries that may have been specified
                 if "IGRAPH_EXTRA_DYNAMIC_LIBRARIES" in os.environ:
                     extra_libraries = os.environ[
