@@ -4,12 +4,18 @@ name: Build and test
 on: [push, pull_request]
 env:
   CIBW_ENABLE: pypy
-  CIBW_ENVIRONMENT_PASS_LINUX: PYTEST_TIMEOUT
+  CIBW_ENVIRONMENT_PASS_LINUX: PYTEST_TIMEOUT PIP_PREFER_BINARY
   CIBW_PROJECT_REQUIRES_PYTHON: ">=3.11"
-  CIBW_TEST_COMMAND: "cd {project} && pip install --prefer-binary '.[test]' && python -m pytest -v tests"
+  # Install the test dependencies next to the built wheel. Do not run
+  # "pip install ." in the test command: it would rebuild igraph from source
+  # and replace the wheel under test.
+  CIBW_TEST_EXTRAS: test
+  CIBW_TEST_COMMAND: "cd {project} && python -m pytest -v tests"
   # Free-threaded builds excluded because they do not support the limited API
   CIBW_SKIP: "*t-*"
   PYTEST_TIMEOUT: 60
+  # Prefer binary wheels of test dependencies over building them from source
+  PIP_PREFER_BINARY: 1
 
 jobs:
   build_wheel_linux:
@@ -32,7 +38,7 @@ jobs:
         env:
           CIBW_BEFORE_BUILD: "apk add flex bison libxml2-dev zlib-dev cairo-dev && pip install -U cmake pip setuptools wheel && python setup.py build_c_core"
           CIBW_BUILD: "*-musllinux_x86_64"
-          CIBW_TEST_COMMAND: "cd {project} && pip install --prefer-binary '.[test-musl]' && python -m pytest -v tests"
+          CIBW_TEST_EXTRAS: test-musl
 
       - uses: actions/upload-artifact@v7
         with:
@@ -75,7 +81,7 @@ jobs:
           CIBW_BEFORE_BUILD: "apk add flex bison libxml2-dev zlib-dev cairo-dev && pip install -U cmake pip setuptools wheel && python setup.py build_c_core"
           CIBW_ARCHS_LINUX: aarch64
           CIBW_BUILD: "*-musllinux_aarch64"
-          CIBW_TEST_COMMAND: "cd {project} && pip install --prefer-binary '.[test-musl]' && python -m pytest -v tests"
+          CIBW_TEST_EXTRAS: test-musl
 
       - uses: actions/upload-artifact@v7
         with:
@@ -226,7 +232,8 @@ jobs:
         env:
           CIBW_BEFORE_BUILD: "pip install -U setuptools && python setup.py build_c_core"
           CIBW_BUILD: "*-${{ matrix.wheel_arch }}"
-          CIBW_TEST_COMMAND: 'cd /d {project} && pip install --prefer-binary ".[${{ matrix.test_extra }}]" && python -m pytest tests'
+          CIBW_TEST_EXTRAS: ${{ matrix.test_extra }}
+          CIBW_TEST_COMMAND: "cd /d {project} && python -m pytest tests"
           # Skip tests on 32-bit Windows because SciPy does not have
           # 32-bit wheels for Windows any more
           CIBW_TEST_SKIP: "*-win32"
