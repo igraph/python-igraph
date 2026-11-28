@@ -11,6 +11,12 @@
 - Dropped support for Python 3.9 and 3.10 as they have reached their end of
   life. The minimum supported Python version is now 3.11.
 
+### Fixed
+
+- Attribute combination (e.g. in `Graph.simplify()` or
+  `Graph.contract_vertices()`) no longer fails with an internal error when an
+  attribute name contains non-ASCII characters.
+
 ## 1.0.1 - 2025-12-26
 
 ### Changed
