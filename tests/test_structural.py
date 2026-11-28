@@ -488,6 +488,49 @@ class CentralityTests(unittest.TestCase):
         cent2 = g.personalized_pagerank(reset_vertices=g.vs[1], damping=0.5)
         self.assertTrue(max(abs(x - y) for x, y in zip(cent, cent2)) < 0.001)
 
+    def testPageRankWeights(self):
+        g = Graph.Ring(4, directed=True)
+        g.es["weight"] = [1, 2, 3, 4]
+        g.es["label"] = ["a", "b", "c", "d"]
+        expected = g.pagerank(weights="weight")
+
+        # Sequences other than lists are accepted
+        for weights in ([1, 2, 3, 4], (1, 2, 3, 4), [1.0, 2.0, 3.0, 4.0]):
+            cent = g.pagerank(weights=weights)
+            for x, y in zip(cent, expected):
+                self.assertAlmostEqual(x, y, places=10)
+
+        # Non-numeric weights are rejected, not silently replaced by 1
+        self.assertRaises(ValueError, g.pagerank, weights=["a", "b", "c", "d"])
+        self.assertRaises(ValueError, g.pagerank, weights=[1, 2, None, 4])
+        self.assertRaises(ValueError, g.pagerank, weights="label")
+        self.assertRaises(
+            ValueError, g.personalized_pagerank, weights=["a", "b", "c", "d"]
+        )
+        self.assertRaises(KeyError, g.pagerank, weights="no_such_attribute")
+
+        # Missing attribute values are rejected
+        g.add_edge(0, 2)
+        self.assertRaises(ValueError, g.pagerank, weights="weight")
+
+    def testInvalidWeights(self):
+        g = Graph(4, [(0, 1), (0, 2), (1, 2), (0, 3), (1, 3)])
+        g.es["label"] = ["a", "b", "c", "d", "e"]
+        bad = ["a", "b", "c", "d", "e"]
+        methods = [
+            g.strength,
+            g.constraint,
+            g.betweenness,
+            g.closeness,
+            g.pagerank,
+            g.personalized_pagerank,
+        ]
+        for method in methods:
+            with self.subTest(method=method.__name__):
+                self.assertRaises(ValueError, method, weights=bad)
+                self.assertRaises(ValueError, method, weights="label")
+                self.assertRaises(KeyError, method, weights="no_such_attribute")
+
     def testEigenvectorCentrality(self):
         g = Graph.Star(11)
         cent = g.evcent()
