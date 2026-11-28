@@ -167,7 +167,8 @@ jobs:
       - uses: actions/upload-artifact@v7
         with:
           name: wheels-wasm
-          path: ./dist/*.whl
+          path: ./wheelhouse/*.whl
+          if-no-files-found: error
 
   build_wheel_win:
     name: Build wheels on Windows (${{ matrix.cmake_arch }})
