@@ -55,6 +55,30 @@ class MaxFlowTests(unittest.TestCase):
 
         self.assertRaises(KeyError, self.g.maxflow, 0, 3, "unknown")
 
+    def testInvalidCapacities(self):
+        g = self.g
+        self.assertEqual(g.maxflow_value(0, 3, tuple(self.capacities)), 4)
+        g.es["label"] = [str(c) for c in self.capacities]
+
+        bad = ["x"] * g.ecount()
+        calls = [
+            lambda c: g.maxflow_value(0, 3, c),
+            lambda c: g.maxflow(0, 3, c),
+            lambda c: g.mincut_value(0, 3, c),
+            lambda c: g.mincut(0, 3, c),
+            lambda c: g.st_mincut(0, 3, c),
+            lambda c: g.all_st_mincuts(0, 3, c),
+            lambda c: g.as_undirected().gomory_hu_tree(c),
+        ]
+        for call in calls:
+            self.assertRaises(ValueError, call, bad)
+            self.assertRaises(ValueError, call, "label")
+
+        # Missing capacities are rejected, not silently replaced by 1
+        g = g.copy()
+        g.add_edge(0, 3)
+        self.assertRaises(ValueError, g.maxflow_value, 0, 3, "capacity")
+
 
 class CutTests(unittest.TestCase):
     def constructSimpleGraph(self, directed=False):
