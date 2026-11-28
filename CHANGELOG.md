@@ -11,6 +11,12 @@
 - Dropped support for Python 3.9 and 3.10 as they have reached their end of
   life. The minimum supported Python version is now 3.11.
 
+### Removed
+
+- Removed the undocumented `warnings` argument of `Graph.topological_sorting()`.
+  It had no effect since igraph 0.9, where topological sorting started
+  raising an error instead of a warning for graphs with cycles.
+
 ### Fixed
 
 - Errors raised while converting a boolean argument to a boolean (e.g. when

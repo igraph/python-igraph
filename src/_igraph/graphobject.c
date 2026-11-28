@@ -7327,34 +7327,19 @@ PyObject *igraphmodule_Graph_topological_sorting(igraphmodule_GraphObject *
                                                  self, PyObject * args,
                                                  PyObject * kwds)
 {
-  static char *kwlist[] = { "mode", "warnings", NULL };
+  static char *kwlist[] = { "mode", NULL };
   PyObject *list, *mode_o=Py_None;
-  int warnings_o = 1;
   igraph_neimode_t mode = IGRAPH_OUT;
   igraph_vector_int_t res;
-  igraph_warning_handler_t* old_handler = 0;
-  igraph_error_t retval;
 
-  if (!PyArg_ParseTupleAndKeywords(args, kwds, "|Op", kwlist, &mode_o, &warnings_o))
+  if (!PyArg_ParseTupleAndKeywords(args, kwds, "|O", kwlist, &mode_o))
     return NULL;
   if (igraphmodule_PyObject_to_neimode_t(mode_o, &mode)) return NULL;
 
   if (igraph_vector_int_init(&res, 0))
     return igraphmodule_handle_igraph_error();
 
-  if (!warnings_o) {
-    /* Turn off the warnings temporarily */
-    old_handler = igraph_set_warning_handler(igraph_warning_handler_ignore);
-  }
-
-  retval = igraph_topological_sorting(&self->g, &res, mode);
-
-  if (!warnings_o) {
-    /* Restore the warning handler */
-    igraph_set_warning_handler(old_handler);
-  }
-
-  if (retval) {
+  if (igraph_topological_sorting(&self->g, &res, mode)) {
     igraphmodule_handle_igraph_error();
     igraph_vector_int_destroy(&res);
     return NULL;
@@ -16722,12 +16707,14 @@ struct PyMethodDef igraphmodule_Graph_methods[] = {
    METH_VARARGS | METH_KEYWORDS,
    "topological_sorting(mode=\"out\")\n--\n\n"
    "Calculates a possible topological sorting of the graph.\n\n"
-   "Returns a partial sorting and issues a warning if the graph is not\n"
-   "a directed acyclic graph.\n\n"
+   "Self-loops are allowed. Raises an error if the graph is undirected, or\n"
+   "if it contains any cycles that are not self-loops.\n\n"
    "@param mode: if C{\"out\"}, vertices are returned according to the\n"
    "  forward topological order -- all vertices come before their\n"
    "  successors. If C{\"in\"}, all vertices come before their ancestors.\n"
-   "@return: a possible topological ordering as a list"},
+   "@return: a possible topological ordering as a list\n"
+   "@see: L{is_dag()} to only check whether the graph is a DAG, and\n"
+   "  L{feedback_arc_set()} to find edges whose removal makes it acyclic."},
 
   /* interface to to_prufer */
   {"to_prufer",

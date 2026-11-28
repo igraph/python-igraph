@@ -666,6 +666,9 @@ class MiscTests(unittest.TestCase):
         g = Graph(5, [(0, 1), (0, 2), (1, 2), (1, 3), (2, 3)], directed=True)
         self.assertTrue(g.topological_sorting() == [0, 4, 1, 2, 3])
         self.assertTrue(g.topological_sorting(IN) == [3, 4, 2, 1, 0])
+        # Self-loops are allowed
+        g2 = Graph([(0, 1), (1, 1), (1, 2)], directed=True)
+        self.assertEqual(g2.topological_sorting(), [0, 1, 2])
         g.to_undirected()
         self.assertRaises(InternalError, g.topological_sorting)
 
