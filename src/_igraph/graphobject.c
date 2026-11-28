@@ -2224,9 +2224,9 @@ PyObject *igraphmodule_Graph_Chung_Lu(PyTypeObject *type, PyObject *args, PyObje
     return NULL;
 
   if (igraphmodule_PyObject_to_chung_lu_t(variant, &var)) return NULL;
-  if (igraphmodule_PyObject_to_vector_t(weight_out, &outw, /* need_non_negative */ true)) return NULL;
+  if (igraphmodule_PyObject_float_to_vector_t(weight_out, &outw)) return NULL;
   if (weight_in) {
-    if (igraphmodule_PyObject_to_vector_t(weight_in, &inw, /* need_non_negative */ true)) {
+    if (igraphmodule_PyObject_float_to_vector_t(weight_in, &inw)) {
       igraph_vector_destroy(&outw);
       return NULL;
     }
@@ -2424,9 +2424,7 @@ PyObject *igraphmodule_Graph_Establishment(PyTypeObject * type,
   CHECK_SSIZE_T_RANGE(n, "vertex count");
   CHECK_SSIZE_T_RANGE(k, "connection trials per set");
 
-  if (igraphmodule_PyObject_to_vector_t(type_dist, &td, 1)) {
-    PyErr_SetString(PyExc_ValueError,
-                    "Error while converting type distribution vector");
+  if (igraphmodule_PyObject_float_to_vector_t(type_dist, &td)) {
     return NULL;
   }
 
