@@ -33,8 +33,11 @@
 #include <Python.h>
 
 /* Python.h stops including these standard headers when Py_LIMITED_API is
- * 3.11 or later, but the extension relies on them. */
+ * 3.11 (<stddef.h>: 3.13) or later, but the extension relies on them.
+ * Python.h must be included before any standard header, so include them
+ * here instead of at the top of individual source files. */
 #include <errno.h>
+#include <stddef.h>
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>

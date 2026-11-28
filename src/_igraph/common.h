@@ -23,9 +23,9 @@
 #ifndef IGRAPHMODULE_COMMON_H
 #define IGRAPHMODULE_COMMON_H
 
-#include <stdbool.h>
-
 #include "preamble.h"
+
+#include <stdbool.h>
 
 #ifdef RC_DEBUG
 #  define RC_ALLOC(T, P) fprintf(stderr, "[ alloc ] " T " @ %p\n", P)
