@@ -15622,15 +15622,25 @@ struct PyMethodDef igraphmodule_Graph_methods[] = {
   /* interface to biconnected_components */
   {"biconnected_components", (PyCFunction) igraphmodule_Graph_biconnected_components,
    METH_VARARGS | METH_KEYWORDS,
-   "biconnected_components(return_articulation_points=True)\n--\n\n"
+   "biconnected_components(return_articulation_points=False)\n--\n\n"
    "Calculates the biconnected components of the graph.\n\n"
-   "Components containing a single vertex only are not considered as being\n"
-   "biconnected.\n\n"
+   "A graph is biconnected if the removal of any single vertex (and its\n"
+   "incident edges) does not disconnect it. A biconnected component is a\n"
+   "maximal biconnected subgraph. Edge directions are ignored.\n\n"
+   "Every edge belongs to exactly one biconnected component, but a vertex\n"
+   "may belong to several. igraph considers two vertices connected by an\n"
+   "edge as biconnected, while some authors do not. Components consisting\n"
+   "of a single vertex are not considered biconnected, so isolated vertices\n"
+   "are not part of any component. Therefore, finding a single biconnected\n"
+   "component does not imply that the graph is biconnected; use\n"
+   "L{is_biconnected()} to check this.\n\n"
    "@param return_articulation_points: whether to return the articulation\n"
-   "  points as well\n"
+   "  points as well. A vertex is an articulation point if its removal\n"
+   "  increases the number of connected components of the graph.\n"
    "@return: a list of lists containing edge indices making up spanning trees\n"
    "  of the biconnected components (one spanning tree for each component)\n"
-   "  and optionally the list of articulation points"
+   "  and optionally the list of articulation points\n"
+   "@see: L{is_biconnected()}, L{articulation_points()}"
   },
 
   /* interface to igraph_bipartite_projection */
