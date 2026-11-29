@@ -21,6 +21,12 @@
 
 ### Fixed
 
+- `Graph.isomorphic_vf2()` and `Graph.subisomorphic_vf2()` always returned
+  `False` when a `callback` was given, even when matches were found, and the
+  mappings returned with `return_mapping_12` or `return_mapping_21` were
+  meaningless. The result is now `True` if at least one match was found, and
+  the mappings are those of the last match passed to the callback.
+
 - Errors raised while converting a boolean argument to a boolean (e.g. when
   passing a NumPy array with more than one element) are now propagated
   correctly instead of being treated as `True` and left pending.
