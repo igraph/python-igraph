@@ -11,6 +11,11 @@
 - Dropped support for Python 3.9 and 3.10 as they have reached their end of
   life. The minimum supported Python version is now 3.11.
 
+- The C extension is now compiled with hidden symbol visibility on non-MSVC
+  compilers, so it exports only its module initialization function. Other
+  extensions that need the C API of python-igraph should use the
+  `igraph._igraph._C_API` capsule.
+
 - The `abi3` wheels now target the stable ABI of Python 3.11 and are tagged
   `cp311-abi3` instead of `cp39-abi3`.
 
