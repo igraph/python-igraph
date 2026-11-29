@@ -12,6 +12,9 @@ class OperatorTests(unittest.TestCase):
     def testComplementer(self):
         g = Graph.Full(3)
         g2 = g.complementer()
+        self.assertTrue(g2.vcount() == 3 and g2.ecount() == 0)
+
+        g2 = g.complementer(loops=True)
         self.assertTrue(g2.vcount() == 3 and g2.ecount() == 3)
         self.assertTrue(sorted(g2.get_edgelist()) == [(0, 0), (1, 1), (2, 2)])
 

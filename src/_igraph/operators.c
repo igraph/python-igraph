@@ -93,7 +93,7 @@ PyObject *igraphmodule__union(PyObject *self,
 		PyObject *args, PyObject *kwds)
 {
   static char* kwlist[] = { "graphs", "edgemaps", NULL };
-  PyObject *it, *em_list = 0, *graphs, *with_edgemaps_o;
+  PyObject *it, *em_list = 0, *graphs;
   int with_edgemaps = 0;
   Py_ssize_t i, j, no_of_graphs;
   igraph_vector_ptr_t gs;
@@ -102,12 +102,9 @@ PyObject *igraphmodule__union(PyObject *self,
   PyTypeObject *result_type;
   igraph_t g;
 
-  if (!PyArg_ParseTupleAndKeywords(args, kwds, "O|O", kwlist,
-      &graphs, &with_edgemaps_o))
+  if (!PyArg_ParseTupleAndKeywords(args, kwds, "O|p", kwlist,
+      &graphs, &with_edgemaps))
     return NULL;
-
-  if (PyObject_IsTrue(with_edgemaps_o))
-    with_edgemaps = 1;
 
   /* Needs to be an iterable */
   it = PyObject_GetIter(graphs);
@@ -218,7 +215,7 @@ PyObject *igraphmodule__intersection(PyObject *self,
 		PyObject *args, PyObject *kwds)
 {
   static char* kwlist[] = { "graphs", "edgemaps", NULL };
-  PyObject *it, *em_list = 0, *graphs, *with_edgemaps_o;
+  PyObject *it, *em_list = 0, *graphs;
   int with_edgemaps = 0;
   Py_ssize_t i, j, no_of_graphs;
   igraph_vector_ptr_t gs;
@@ -227,12 +224,9 @@ PyObject *igraphmodule__intersection(PyObject *self,
   PyTypeObject *result_type;
   igraph_t g;
 
-  if (!PyArg_ParseTupleAndKeywords(args, kwds, "O|O", kwlist,
-      &graphs, &with_edgemaps_o))
+  if (!PyArg_ParseTupleAndKeywords(args, kwds, "O|p", kwlist,
+      &graphs, &with_edgemaps))
     return NULL;
-
-  if (PyObject_IsTrue(with_edgemaps_o))
-    with_edgemaps = 1;
 
   /* Needs to be an iterable */
   it = PyObject_GetIter(graphs);
