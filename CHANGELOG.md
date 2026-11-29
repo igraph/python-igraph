@@ -11,12 +11,6 @@
 - Dropped support for Python 3.9 and 3.10 as they have reached their end of
   life. The minimum supported Python version is now 3.11.
 
-### Removed
-
-- Removed the undocumented `warnings` argument of `Graph.topological_sorting()`.
-  It had no effect since igraph 0.9, where topological sorting started
-  raising an error instead of a warning for graphs with cycles.
-
 ### Fixed
 
 - Errors raised while converting a boolean argument to a boolean (e.g. when
@@ -29,6 +23,16 @@
 
 - `Graph.assortativity_nominal()` raised a `SystemError` whenever the `weights`
   argument was given, because the argument was not parsed.
+
+- Attribute combination (e.g. in `Graph.simplify()` or
+  `Graph.contract_vertices()`) no longer fails with an internal error when an
+  attribute name contains non-ASCII characters.
+
+### Removed
+
+- Removed the undocumented `warnings` argument of `Graph.topological_sorting()`.
+  It had no effect since igraph 0.9, where topological sorting started
+  raising an error instead of a warning for graphs with cycles.
 
 ## 1.0.1 - 2025-12-26
 
