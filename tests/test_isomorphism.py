@@ -150,6 +150,75 @@ class IsomorphismTests(unittest.TestCase):
         expected_maps = [[0, 1, 2, 3], [0, 2, 1, 3], [3, 1, 2, 0], [3, 2, 1, 0]]
         self.assertTrue(sorted(maps) == expected_maps)
 
+    def testIsomorphicCallbackResult(self):
+        g = Graph.Ring(5)
+
+        # The result is True if the callback was called at least once
+        self.assertTrue(g.isomorphic_vf2(g, callback=lambda *args: True))
+        self.assertFalse(
+            g.isomorphic_vf2(Graph.Star(5), callback=lambda *args: True)
+        )
+
+        # The mappings are those at which the callback stopped the search
+        def stop_at_0_to_3(g1, g2, map12, map21):
+            return map12[0] != 3
+
+        result = g.isomorphic_vf2(
+            g, callback=stop_at_0_to_3, return_mapping_12=True, return_mapping_21=True
+        )
+        self.assertTrue(result[0])
+        self.assertEqual(result[1][0], 3)
+        self.assertEqual([result[1][i] for i in result[2]], list(range(5)))
+
+        # ... or the last ones found if the callback never stopped the search
+        maps = []
+
+        def collect(g1, g2, map12, map21):
+            maps.append((map12, map21))
+            return True
+
+        result = g.isomorphic_vf2(
+            g, callback=collect, return_mapping_12=True, return_mapping_21=True
+        )
+        self.assertEqual(len(maps), 10)
+        self.assertEqual(result, (True,) + maps[-1])
+
+        # Empty mappings if there is no isomorphism
+        self.assertEqual(
+            g.isomorphic_vf2(
+                Graph.Star(5),
+                callback=collect,
+                return_mapping_12=True,
+                return_mapping_21=True,
+            ),
+            (False, [], []),
+        )
+
+    def testSubisomorphicCallbackResult(self):
+        g = Graph.Ring(6)
+        path = Graph(3, [(0, 1), (1, 2)])
+
+        self.assertTrue(g.subisomorphic_vf2(path, callback=lambda *args: True))
+
+        def stop_at_234(g1, g2, map12, map21):
+            return map21 != [2, 3, 4]
+
+        result = g.subisomorphic_vf2(
+            path, callback=stop_at_234, return_mapping_12=True, return_mapping_21=True
+        )
+        self.assertEqual(result, (True, [-1, -1, 0, 1, 2, -1], [2, 3, 4]))
+
+        # Pattern larger than the graph: no subisomorphism, empty mappings
+        self.assertEqual(
+            path.subisomorphic_vf2(
+                g,
+                callback=lambda *args: True,
+                return_mapping_12=True,
+                return_mapping_21=True,
+            ),
+            (False, [], []),
+        )
+
     def testCountIsomorphisms(self):
         g = Graph.Full(4)
         self.assertTrue(g.count_automorphisms_vf2() == 24)
