@@ -11,6 +11,25 @@
 - Dropped support for Python 3.9 and 3.10 as they have reached their end of
   life. The minimum supported Python version is now 3.11.
 
+### Removed
+
+- Removed the undocumented `warnings` argument of `Graph.topological_sorting()`.
+  It had no effect since igraph 0.9, where topological sorting started
+  raising an error instead of a warning for graphs with cycles.
+
+### Fixed
+
+- Errors raised while converting a boolean argument to a boolean (e.g. when
+  passing a NumPy array with more than one element) are now propagated
+  correctly instead of being treated as `True` and left pending.
+
+- `Graph.complementer()` incorrectly added loop edges by default, contrary to
+  its documentation. The default of `loops` is now `False`, as documented
+  (#883).
+
+- `Graph.assortativity_nominal()` raised a `SystemError` whenever the `weights`
+  argument was given, because the argument was not parsed.
+
 ## 1.0.1 - 2025-12-26
 
 ### Changed

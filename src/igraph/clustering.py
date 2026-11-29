@@ -1564,10 +1564,24 @@ def _biconnected_components(graph, return_articulation_points=False):
     """\
     Calculates the biconnected components of the graph.
 
+    A graph is biconnected if the removal of any single vertex (and its
+    incident edges) does not disconnect it. A biconnected component is a
+    maximal biconnected subgraph. Edge directions are ignored.
+
+    Every edge belongs to exactly one biconnected component, but a vertex
+    may belong to several. igraph considers two vertices connected by an
+    edge as biconnected, while some authors do not. Components consisting
+    of a single vertex are not considered biconnected, so isolated vertices
+    are not part of any component. Therefore, finding a single biconnected
+    component does not imply that the graph is biconnected; use
+    L{is_biconnected()} to check this.
+
     @param return_articulation_points: whether to return the articulation
-      points as well
+      points as well. A vertex is an articulation point if its removal
+      increases the number of connected components of the graph.
     @return: a L{VertexCover} object describing the biconnected components,
       and optionally the list of articulation points as well
+    @see: L{is_biconnected()}, L{articulation_points()}
     """
     if return_articulation_points:
         trees, aps = GraphBase.biconnected_components(graph, True)
