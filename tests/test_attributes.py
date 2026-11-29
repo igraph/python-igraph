@@ -202,6 +202,21 @@ class AttributeCombinationTests(unittest.TestCase):
         self.assertFalse("weight2" in g.edge_attributes())
         self.assertTrue(g.es["name"] == ["AB", "C", "DEF"])
 
+    def testCombinationNonASCIIName(self):
+        # Attribute names are passed to the C core as UTF-8, so the names
+        # must be compared as UTF-8 and not as ASCII.
+        g = self.g
+        name = "caf\u00e9"
+        g.es[name] = [1, 2, 3, 4, 5, 6, 7]
+        g.simplify(combine_edges={name: "sum", None: "ignore"})
+        self.assertEqual(g.edge_attributes(), [name])
+        self.assertEqual(g.es[name], [3, 3, 15])
+
+        g = Graph.Ring(4)
+        g.vs[name] = [1, 2, 3, 4]
+        g.contract_vertices([0, 0, 1, 1], combine_attrs="sum")
+        self.assertEqual(g.vs[name], [3, 7])
+
     def testCombinationMaxMinIgnore(self):
         g = self.g
         g.es["name"] = list("ABCDEFG")
