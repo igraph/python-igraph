@@ -16,6 +16,32 @@
   extensions that need the C API of python-igraph should use the
   `igraph._igraph._C_API` capsule.
 
+- The `abi3` wheels now target the stable ABI of Python 3.11 and are tagged
+  `cp311-abi3` instead of `cp39-abi3`.
+
+### Fixed
+
+- Errors raised while converting a boolean argument to a boolean (e.g. when
+  passing a NumPy array with more than one element) are now propagated
+  correctly instead of being treated as `True` and left pending.
+
+- `Graph.complementer()` incorrectly added loop edges by default, contrary to
+  its documentation. The default of `loops` is now `False`, as documented
+  (#883).
+
+- `Graph.assortativity_nominal()` raised a `SystemError` whenever the `weights`
+  argument was given, because the argument was not parsed.
+
+- Attribute combination (e.g. in `Graph.simplify()` or
+  `Graph.contract_vertices()`) no longer fails with an internal error when an
+  attribute name contains non-ASCII characters.
+
+### Removed
+
+- Removed the undocumented `warnings` argument of `Graph.topological_sorting()`.
+  It had no effect since igraph 0.9, where topological sorting started
+  raising an error instead of a warning for graphs with cycles.
+
 ## 1.0.1 - 2025-12-26
 
 ### Changed

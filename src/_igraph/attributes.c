@@ -177,7 +177,7 @@ int igraphmodule_PyObject_matches_attribute_record(PyObject* object, igraph_attr
   }
 
   if (PyUnicode_Check(object)) {
-    return PyUnicode_IsEqualToASCIIString(object, record->name);
+    return igraphmodule_PyUnicode_IsEqualToUTF8String(object, record->name);
   }
 
   return 0;
@@ -521,6 +521,7 @@ static igraph_error_t igraphmodule_i_attribute_add_vertices(
   /* Extend the end of every value in the vertex hash with nv pieces of None */
   PyObject *key, *value, *dict;
   igraph_int_t i, j, k, num_attr_entries;
+  int match;
   igraph_attribute_record_t *attr_rec;
   igraph_vector_bool_t added_attrs;
   Py_ssize_t pos = 0;
@@ -550,7 +551,11 @@ static igraph_error_t igraphmodule_i_attribute_add_vertices(
     attr_rec = NULL;
     for (i = 0; i < num_attr_entries; i++) {
       attr_rec = igraph_attribute_record_list_get_ptr(attr, i);
-      if (igraphmodule_PyObject_matches_attribute_record(key, attr_rec)) {
+      match = igraphmodule_PyObject_matches_attribute_record(key, attr_rec);
+      if (match < 0) {
+        IGRAPH_ERROR("Cannot compare vertex attribute names.", IGRAPH_FAILURE);
+      }
+      if (match) {
         VECTOR(added_attrs)[i] = 1;
         break;
       }
@@ -746,6 +751,7 @@ static igraph_error_t igraphmodule_i_attribute_add_edges(
   PyObject *key, *value, *dict;
   Py_ssize_t pos = 0;
   igraph_int_t i, j, k, ne, num_attr_entries;
+  int match;
   igraph_vector_bool_t added_attrs;
   igraph_attribute_record_t *attr_rec;
 
@@ -775,7 +781,11 @@ static igraph_error_t igraphmodule_i_attribute_add_edges(
     attr_rec = NULL;
     for (i = 0; i < num_attr_entries; i++) {
       attr_rec = igraph_attribute_record_list_get_ptr(attr, i);
-      if (igraphmodule_PyObject_matches_attribute_record(key, attr_rec)) {
+      match = igraphmodule_PyObject_matches_attribute_record(key, attr_rec);
+      if (match < 0) {
+        IGRAPH_ERROR("Cannot compare edge attribute names.", IGRAPH_FAILURE);
+      }
+      if (match) {
         VECTOR(added_attrs)[i] = 1;
         break;
       }
@@ -1400,6 +1410,7 @@ static igraph_error_t igraphmodule_i_attribute_combine_dicts(PyObject *dict,
   Py_ssize_t pos;
   igraph_attribute_combination_record_t* todo;
   Py_ssize_t i, n;
+  int match;
 
   if (!PyDict_Check(dict) || !PyDict_Check(newdict)) {
     IGRAPH_ERROR("dict or newdict are corrupted", IGRAPH_FAILURE);
@@ -1438,7 +1449,11 @@ static igraph_error_t igraphmodule_i_attribute_combine_dicts(PyObject *dict,
     PyObject *newvalue;
 
     /* Safety check */
-    if (!PyUnicode_IsEqualToASCIIString(key, todo[i].name)) {
+    match = igraphmodule_PyUnicode_IsEqualToUTF8String(key, todo[i].name);
+    if (match < 0) {
+      IGRAPH_ERROR("Cannot compare attribute names.", IGRAPH_FAILURE);
+    }
+    if (!match) {
       IGRAPH_ERROR("PyDict_Next iteration order not consistent. "
           "This should never happen. Please report the bug to the igraph "
           "developers!", IGRAPH_FAILURE);
