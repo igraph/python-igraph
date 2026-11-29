@@ -587,7 +587,7 @@ PyObject* igraphmodule_Edge_get_vertex_tuple(igraphmodule_EdgeObject* self, void
  * Returns the graph where the edge belongs
  */
 PyObject* igraphmodule_Edge_get_graph(igraphmodule_EdgeObject* self, void* closure) {
-  Py_INCREF(self->gref);
+  Py_INCREF((PyObject*)self->gref);
   return (PyObject*)self->gref;
 }
 
@@ -598,7 +598,7 @@ PyObject* igraphmodule_Edge_get_graph(igraphmodule_EdgeObject* self, void* closu
                                                               \
       /* Prepend ourselves to args */                         \
       new_args = PyTuple_New(num_args);                       \
-      Py_INCREF(self);                                        \
+      Py_INCREF((PyObject*)self);                                        \
       PyTuple_SetItem(new_args, 0, (PyObject*)self);          \
       for (i = 1; i < num_args; i++) {                        \
         item = PyTuple_GetItem(args, i - 1);                  \

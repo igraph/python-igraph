@@ -22,8 +22,11 @@
 
 /************************ Conversion functions *************************/
 
-#include <limits.h>
+#include "preamble.h"
+
 #include <ctype.h>
+#include <limits.h>
+
 #include "attributes.h"
 #include "convert.h"
 #include "edgeseqobject.h"

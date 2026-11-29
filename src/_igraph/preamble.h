@@ -25,11 +25,21 @@
 
 #ifndef PY_IGRAPH_ALLOW_ENTIRE_PYTHON_API
 #  ifndef Py_LIMITED_API
-#    define Py_LIMITED_API 0x03090000
+#    define Py_LIMITED_API 0x030B0000
 #  endif
 #endif
 
 #define PY_SSIZE_T_CLEAN
 #include <Python.h>
+
+/* Python.h stops including these standard headers when Py_LIMITED_API is
+ * 3.11 (<stddef.h>: 3.13) or later, but the extension relies on them.
+ * Python.h must be included before any standard header, so include them
+ * here instead of at the top of individual source files. */
+#include <errno.h>
+#include <stddef.h>
+#include <stdio.h>
+#include <stdlib.h>
+#include <string.h>
 
 #endif /* PYTHON_IGRAPH_PREAMBLE_H */
