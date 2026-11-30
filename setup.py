@@ -7,8 +7,8 @@ import sys
 ###########################################################################
 
 # Check Python's version info and exit early if it is too old
-if sys.version_info < (3, 9):
-    print("This module requires Python >= 3.9")
+if sys.version_info < (3, 11):
+    print("This module requires Python >= 3.11")
     sys.exit(0)
 
 ###########################################################################
@@ -535,6 +535,12 @@ class BuildConfiguration:
                         "-fdiagnostics-color",
                     ]
 
+                # Export only the module initialization function from the
+                # extension; everything else is internal. MSVC does this by
+                # default. Other extensions should use the C API capsule.
+                if not building_on_windows_msvc():
+                    buildcfg.extra_compile_args.append("-fvisibility=hidden")
+
                 # Add extra libraries that may have been specified
                 if "IGRAPH_EXTRA_DYNAMIC_LIBRARIES" in os.environ:
                     extra_libraries = os.environ[
@@ -907,19 +913,19 @@ if bdist_wheel is not None:
         def get_tag(self):
             python, abi, plat = super().get_tag()
             if python.startswith("cp"):
-                # on CPython, our wheels are abi3 and compatible back to 3.9
-                return "cp39", "abi3", plat
+                # on CPython, our wheels are abi3 and compatible back to 3.11
+                return "cp311", "abi3", plat
 
             return python, abi, plat
 
 else:
     bdist_wheel_abi3 = None
 
-# We are going to build an abi3 wheel if we are at least on CPython 3.9.
+# We are going to build an abi3 wheel if we are at least on CPython 3.11.
 should_build_abi3_wheel = (
     bdist_wheel_abi3
     and platform.python_implementation() == "CPython"
-    and sys.version_info >= (3, 9)
+    and sys.version_info >= (3, 11)
 )
 
 ###########################################################################
@@ -939,7 +945,7 @@ sources = glob.glob(os.path.join("src", "_igraph", "*.c"))
 sources.append(os.path.join("src", "_igraph", "force_cpp_linker.cpp"))
 macros = []
 if should_build_abi3_wheel:
-    macros.append(("Py_LIMITED_API", "0x03090000"))
+    macros.append(("Py_LIMITED_API", "0x030B0000"))
 igraph_extension = Extension(
     "igraph._igraph",
     sources=sources,
@@ -1031,6 +1037,7 @@ options = {
             "networkx>=2.5",
             "pytest>=7.0.1",
             "pytest-timeout>=2.1.0",
+            "parameterized",
         ],
         # Dependencies needed for testing on musllinux; only those that are either
         # pure Python or have musllinux wheels as we don't want to compile wheels
@@ -1050,7 +1057,7 @@ options = {
             "pydoctor>=23.4.0",
         ],
     },
-    "python_requires": ">=3.9",
+    "python_requires": ">=3.11",
     "headers": headers,
     "platforms": "ALL",
     "keywords": [
@@ -1068,11 +1075,11 @@ options = {
         "Operating System :: OS Independent",
         "Programming Language :: C",
         "Programming Language :: Python :: 3",
-        "Programming Language :: Python :: 3.9",
-        "Programming Language :: Python :: 3.10",
         "Programming Language :: Python :: 3.11",
         "Programming Language :: Python :: 3.12",
         "Programming Language :: Python :: 3.13",
+        "Programming Language :: Python :: 3.14",
+        "Programming Language :: Python :: 3.15",
         "Programming Language :: Python :: 3 :: Only",
         "Topic :: Scientific/Engineering",
         "Topic :: Scientific/Engineering :: Information Analysis",

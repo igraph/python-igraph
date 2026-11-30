@@ -51,7 +51,7 @@ PyObject* igraphmodule_DFSIter_new(igraphmodule_GraphObject *g, PyObject *root, 
     return NULL;
   }
 
-  Py_INCREF(g);
+  Py_INCREF((PyObject*)g);
   self->gref = g;
   self->graph = &g->g;
 
@@ -122,7 +122,7 @@ static int igraphmodule_DFSIter_traverse(igraphmodule_DFSIterObject *self,
 				  visitproc visit, void *arg) {
   RC_TRAVERSE("DFSIter", self);
   Py_VISIT(self->gref);
-  Py_VISIT(Py_TYPE(self));
+  Py_VISIT(Py_TYPE((PyObject*)self));
   return 0;
 }
 
@@ -155,7 +155,7 @@ static void igraphmodule_DFSIter_dealloc(igraphmodule_DFSIterObject* self) {
 }
 
 static PyObject* igraphmodule_DFSIter_iter(igraphmodule_DFSIterObject* self) {
-  Py_INCREF(self);
+  Py_INCREF((PyObject*)self);
   return (PyObject*)self;
 }
 

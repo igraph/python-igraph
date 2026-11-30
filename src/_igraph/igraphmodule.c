@@ -261,13 +261,14 @@ PyObject* igraphmodule_align_layout(PyObject* self, PyObject* args, PyObject* kw
 
 PyObject* igraphmodule_convex_hull(PyObject* self, PyObject* args, PyObject* kwds) {
   static char* kwlist[] = {"vs", "coords", NULL};
-  PyObject *vs, *o, *o1 = 0, *o2 = 0, *o1_float, *o2_float, *coords = Py_False;
+  int coords = 0;
+  PyObject *vs, *o, *o1 = 0, *o2 = 0, *o1_float, *o2_float;
   igraph_matrix_t mtrx;
   igraph_vector_int_t result;
   igraph_matrix_t resmat;
   Py_ssize_t no_of_nodes, i;
 
-  if (!PyArg_ParseTupleAndKeywords(args, kwds, "O!|O", kwlist, &PyList_Type, &vs, &coords))
+  if (!PyArg_ParseTupleAndKeywords(args, kwds, "O!|p", kwlist, &PyList_Type, &vs, &coords))
     return NULL;
 
   no_of_nodes = PyList_Size(vs);
@@ -339,7 +340,7 @@ PyObject* igraphmodule_convex_hull(PyObject* self, PyObject* args, PyObject* kwd
     Py_DECREF(o2_float);
   }
 
-  if (!PyObject_IsTrue(coords)) {
+  if (!coords) {
     if (igraph_vector_int_init(&result, 0)) {
       igraphmodule_handle_igraph_error();
       igraph_matrix_destroy(&mtrx);
@@ -378,12 +379,13 @@ PyObject* igraphmodule_convex_hull(PyObject* self, PyObject* args, PyObject* kwd
 PyObject* igraphmodule_community_to_membership(PyObject *self,
   PyObject *args, PyObject *kwds) {
   static char* kwlist[] = { "merges", "nodes", "steps", "return_csize", NULL };
-  PyObject *merges_o, *return_csize = Py_False, *result_o;
+  int return_csize = 0;
+  PyObject *merges_o, *result_o;
   igraph_matrix_int_t merges;
   igraph_vector_int_t result, csize, *csize_p = 0;
   Py_ssize_t nodes, steps;
 
-  if (!PyArg_ParseTupleAndKeywords(args, kwds, "Onn|O", kwlist,
+  if (!PyArg_ParseTupleAndKeywords(args, kwds, "Onn|p", kwlist,
       &merges_o, &nodes, &steps, &return_csize)) return NULL;
 
   if (igraphmodule_PyObject_to_matrix_int_t_with_minimum_column_count(merges_o, &merges, 2, "merges")) {
@@ -399,7 +401,7 @@ PyObject* igraphmodule_community_to_membership(PyObject *self,
     return NULL;
   }
 
-  if (PyObject_IsTrue(return_csize)) {
+  if (return_csize) {
     igraph_vector_int_init(&csize, 0);
     csize_p = &csize;
   }
@@ -566,7 +568,7 @@ static PyObject* igraphmodule_i_is_graphical_or_bigraphical(
   static char* kwlist_graphical[] = { "out_deg", "in_deg", "loops", "multiple", NULL };
   static char* kwlist_bigraphical[] = { "degrees1", "degrees2", "multiple", NULL };
   PyObject *out_deg_o = 0, *in_deg_o = 0;
-  PyObject *loops = Py_False, *multiple = Py_False;
+  int loops = 0, multiple = 0;
   igraph_vector_int_t out_deg, in_deg;
   igraph_bool_t is_directed, result;
   int allowed_edge_types;
@@ -574,14 +576,14 @@ static PyObject* igraphmodule_i_is_graphical_or_bigraphical(
 
   if (is_bigraphical) {
     if (!PyArg_ParseTupleAndKeywords(
-        args, kwds, "OO|O", kwlist_bigraphical,
+        args, kwds, "OO|p", kwlist_bigraphical,
         &out_deg_o, &in_deg_o, &multiple
     )) {
       return NULL;
     }
   } else {
     if (!PyArg_ParseTupleAndKeywords(
-        args, kwds, "O|OOO", kwlist_graphical,
+        args, kwds, "O|Opp", kwlist_graphical,
         &out_deg_o, &in_deg_o, &loops, &multiple
     )) {
       return NULL;
@@ -599,10 +601,10 @@ static PyObject* igraphmodule_i_is_graphical_or_bigraphical(
   }
 
   allowed_edge_types = IGRAPH_SIMPLE_SW;
-  if (PyObject_IsTrue(loops)) {
+  if (loops) {
     allowed_edge_types |= IGRAPH_LOOPS_SW;
   }
-  if (PyObject_IsTrue(multiple)) {
+  if (multiple) {
     allowed_edge_types |= IGRAPH_MULTI_SW;
   }
 
@@ -633,20 +635,21 @@ static PyObject* igraphmodule_i_is_graphical_or_bigraphical(
 
 PyObject* igraphmodule_power_law_fit(PyObject *self, PyObject *args, PyObject *kwds) {
   static char* kwlist[] = { "data", "xmin", "force_continuous", "p_precision", NULL };
-  PyObject *data_o, *force_continuous_o = Py_False;
+  int force_continuous_o = 0;
+  PyObject *data_o;
   igraph_vector_t data;
   igraph_plfit_result_t result;
   double xmin = -1, p_precision = 0.01;
   igraph_real_t p;
 
-  if (!PyArg_ParseTupleAndKeywords(args, kwds, "O|dOd", kwlist, &data_o,
+  if (!PyArg_ParseTupleAndKeywords(args, kwds, "O|dpd", kwlist, &data_o,
         &xmin, &force_continuous_o, &p_precision))
     return NULL;
 
   if (igraphmodule_PyObject_float_to_vector_t(data_o, &data))
     return NULL;
 
-  if (igraph_power_law_fit(&data, &result, xmin, PyObject_IsTrue(force_continuous_o))) {
+  if (igraph_power_law_fit(&data, &result, xmin, force_continuous_o)) {
     igraphmodule_handle_igraph_error();
     igraph_vector_destroy(&data);
     return NULL;
@@ -1063,7 +1066,7 @@ extern PyObject* igraphmodule_InternalError;
 extern PyObject* igraphmodule_arpack_options_default;
 
 #define INITERROR return NULL
-PyObject* PyInit__igraph(void)
+PyMODINIT_FUNC PyInit__igraph(void)
 {
   PyObject* m;
   static void *PyIGraph_API[PyIGraph_API_pointers];

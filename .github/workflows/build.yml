@@ -4,52 +4,72 @@ name: Build and test
 on: [push, pull_request]
 env:
   CIBW_ENABLE: pypy
-  CIBW_ENVIRONMENT_PASS_LINUX: PYTEST_TIMEOUT
-  CIBW_PROJECT_REQUIRES_PYTHON: ">=3.9"
-  CIBW_TEST_COMMAND: "cd {project} && pip install --prefer-binary '.[test]' && python -m pytest -v tests"
-  # Free-threaded builds excluded for Python 3.14 because they do not support the limited API
-  CIBW_SKIP: "cp314t-*"
+  CIBW_ENVIRONMENT_PASS_LINUX: PYTEST_TIMEOUT PIP_PREFER_BINARY
+  CIBW_PROJECT_REQUIRES_PYTHON: ">=3.11"
+  # Install the test dependencies next to the built wheel. Do not run
+  # "pip install ." in the test command: it would rebuild igraph from source
+  # and replace the wheel under test.
+  CIBW_TEST_EXTRAS: test
+  CIBW_TEST_COMMAND: "cd {project} && python -m pytest -v tests"
+  # Free-threaded builds excluded because they do not support the limited API
+  CIBW_SKIP: "*t-*"
   PYTEST_TIMEOUT: 60
+  # Prefer binary wheels of test dependencies over building them from source
+  PIP_PREFER_BINARY: 1
 
 jobs:
-  build_wheel_linux:
-    name: Build wheels on Linux (x86_64)
+  build_wheel_linux_manylinux:
+    name: Build wheels on Linux (x86_64/manylinux)
     runs-on: ubuntu-22.04
     steps:
-      - uses: actions/checkout@v5
+      - uses: actions/checkout@v7
         with:
           submodules: true
           fetch-depth: 0
 
       - name: Build wheels (manylinux)
-        uses: pypa/cibuildwheel@v3.4.1
+        uses: pypa/cibuildwheel@v4.3.5
         env:
           CIBW_BEFORE_BUILD: "yum install -y flex bison libxml2-devel zlib-devel cairo-devel && pip install -U cmake pip setuptools wheel && python setup.py build_c_core"
           CIBW_BUILD: "*-manylinux_x86_64"
 
+      - uses: actions/upload-artifact@v7
+        with:
+          name: wheels-linux-x86_64-manylinux
+          path: ./wheelhouse/*.whl
+
+  build_wheel_linux_musllinux:
+    name: Build wheels on Linux (x86_64/musllinux)
+    runs-on: ubuntu-22.04
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          submodules: true
+          fetch-depth: 0
+
       - name: Build wheels (musllinux)
-        uses: pypa/cibuildwheel@v3.4.1
+        uses: pypa/cibuildwheel@v4.3.5
         env:
           CIBW_BEFORE_BUILD: "apk add flex bison libxml2-dev zlib-dev cairo-dev && pip install -U cmake pip setuptools wheel && python setup.py build_c_core"
           CIBW_BUILD: "*-musllinux_x86_64"
-          CIBW_TEST_COMMAND: "cd {project} && pip install --prefer-binary '.[test-musl]' && python -m pytest -v tests"
+          CIBW_TEST_EXTRAS: test-musl
 
       - uses: actions/upload-artifact@v7
         with:
-          name: wheels-linux-x86_64
+          name: wheels-linux-x86_64-musllinux
           path: ./wheelhouse/*.whl
 
   build_wheel_linux_aarch64_manylinux:
     name: Build wheels on Linux (aarch64/manylinux)
     runs-on: ubuntu-22.04-arm
     steps:
-      - uses: actions/checkout@v5
+      - uses: actions/checkout@v7
         with:
           submodules: true
           fetch-depth: 0
 
       - name: Build wheels (manylinux)
-        uses: pypa/cibuildwheel@v3.4.1
+        uses: pypa/cibuildwheel@v4.3.5
         env:
           CIBW_BEFORE_BUILD: "yum install -y flex bison libxml2-devel zlib-devel cairo-devel && pip install -U cmake pip setuptools wheel && python setup.py build_c_core"
           CIBW_ARCHS_LINUX: aarch64
@@ -64,18 +84,18 @@ jobs:
     name: Build wheels on Linux (aarch64/musllinux)
     runs-on: ubuntu-22.04-arm
     steps:
-      - uses: actions/checkout@v5
+      - uses: actions/checkout@v7
         with:
           submodules: true
           fetch-depth: 0
 
       - name: Build wheels (musllinux)
-        uses: pypa/cibuildwheel@v3.4.1
+        uses: pypa/cibuildwheel@v4.3.5
         env:
           CIBW_BEFORE_BUILD: "apk add flex bison libxml2-dev zlib-dev cairo-dev && pip install -U cmake pip setuptools wheel && python setup.py build_c_core"
           CIBW_ARCHS_LINUX: aarch64
           CIBW_BUILD: "*-musllinux_aarch64"
-          CIBW_TEST_COMMAND: "cd {project} && pip install --prefer-binary '.[test-musl]' && python -m pytest -v tests"
+          CIBW_TEST_EXTRAS: test-musl
 
       - uses: actions/upload-artifact@v7
         with:
@@ -98,7 +118,7 @@ jobs:
             wheel_arch: arm64
 
     steps:
-      - uses: actions/checkout@v5
+      - uses: actions/checkout@v7
         with:
           submodules: true
           fetch-depth: 0
@@ -108,7 +128,7 @@ jobs:
         uses: actions/cache@v5
         with:
           path: vendor/install
-          key: C-core-cache-${{ runner.os }}-${{ matrix.cmake_arch }}-llvm${{ env.LLVM_VERSION }}-${{ hashFiles('.git/modules/**/HEAD') }}
+          key: C-core-cache-${{ runner.os }}-${{ matrix.cmake_arch }}-llvm${{ env.LLVM_VERSION }}-${{ hashFiles('.git/modules/vendor/source/igraph/HEAD') }}
 
       - name: Cache C core dependencies
         id: cache-c-deps
@@ -133,7 +153,7 @@ jobs:
           cmake --install .
 
       - name: Build wheels
-        uses: pypa/cibuildwheel@v3.4.1
+        uses: pypa/cibuildwheel@v4.3.5
         env:
           CIBW_ARCHS_MACOS: "${{ matrix.wheel_arch }}"
           CIBW_BEFORE_BUILD: "pip install -U setuptools && python setup.py build_c_core"
@@ -146,25 +166,34 @@ jobs:
           path: ./wheelhouse/*.whl
 
   build_wheel_wasm:
-    name: Build wheels for WebAssembly
+    name: Build wheels for WebAssembly (${{ matrix.python }})
     runs-on: ubuntu-22.04
+    strategy:
+      matrix:
+        # One job per Pyodide version, because each one builds its own C core
+        python: [cp313, cp314, cp315]
 
     steps:
-      - uses: actions/checkout@v5
+      - uses: actions/checkout@v7
         with:
           submodules: true
           fetch-depth: 0
 
       - name: Build wheels
-        uses: pypa/cibuildwheel@v3.4.1
+        uses: pypa/cibuildwheel@v4.3.5
         env:
           CIBW_PLATFORM: pyodide
+          CIBW_BUILD: "${{ matrix.python }}-pyodide_wasm32"
+          # Each Pyodide version uses a different Emscripten version and exception
+          # model, so the C core must not be reused between builds
+          CIBW_BEFORE_BUILD: "rm -rf vendor/build vendor/install"
           CIBW_TEST_SKIP: "*"
 
       - uses: actions/upload-artifact@v7
         with:
-          name: wheels-wasm
-          path: ./dist/*.whl
+          name: wheels-wasm-${{ matrix.python }}
+          path: ./wheelhouse/*.whl
+          if-no-files-found: error
 
   build_wheel_win:
     name: Build wheels on Windows (${{ matrix.cmake_arch }})
@@ -189,7 +218,7 @@ jobs:
     runs-on: ${{ matrix.os }}
 
     steps:
-      - uses: actions/checkout@v5
+      - uses: actions/checkout@v7
         with:
           submodules: true
           fetch-depth: 0
@@ -199,7 +228,7 @@ jobs:
         uses: actions/cache@v5
         with:
           path: vendor/install
-          key: C-core-cache-${{ runner.os }}-${{ matrix.cmake_arch }}-${{ hashFiles('.git/modules/**/HEAD') }}
+          key: C-core-cache-${{ runner.os }}-${{ matrix.cmake_arch }}-${{ hashFiles('.git/modules/vendor/source/igraph/HEAD') }}
 
       - name: Cache VCPKG
         uses: actions/cache@v5
@@ -218,18 +247,19 @@ jobs:
         shell: cmd
 
       - name: Build wheels
-        uses: pypa/cibuildwheel@v3.4.1
+        uses: pypa/cibuildwheel@v4.3.5
         env:
           CIBW_BEFORE_BUILD: "pip install -U setuptools && python setup.py build_c_core"
           CIBW_BUILD: "*-${{ matrix.wheel_arch }}"
-          CIBW_TEST_COMMAND: 'cd /d {project} && pip install --prefer-binary ".[${{ matrix.test_extra }}]" && python -m pytest tests'
-          # Skip tests for Python 3.10 onwards because SciPy does not have
+          CIBW_TEST_EXTRAS: ${{ matrix.test_extra }}
+          CIBW_TEST_COMMAND: "cd /d {project} && python -m pytest tests"
+          # Skip tests on 32-bit Windows because SciPy does not have
           # 32-bit wheels for Windows any more
-          CIBW_TEST_SKIP: "cp310-win32 cp311-win32 cp312-win32 cp313-win32 cp314-win32"
+          CIBW_TEST_SKIP: "*-win32"
           IGRAPH_CMAKE_EXTRA_ARGS: -DCMAKE_BUILD_TYPE=RelWithDebInfo -DVCPKG_TARGET_TRIPLET=${{ matrix.vcpkg_arch }}-windows-static-md -DCMAKE_TOOLCHAIN_FILE=c:/vcpkg/scripts/buildsystems/vcpkg.cmake -A ${{ matrix.cmake_arch }}
           IGRAPH_EXTRA_LIBRARY_PATH: C:/vcpkg/installed/${{ matrix.vcpkg_arch }}-windows-static-md/lib/
           IGRAPH_STATIC_EXTENSION: True
-          IGRAPH_EXTRA_LIBRARIES: libxml2,lzma,zlib,iconv,charset,bcrypt
+          IGRAPH_EXTRA_LIBRARIES: libxml2,lzma,libzs,iconv,charset,bcrypt
           IGRAPH_EXTRA_DYNAMIC_LIBRARIES: wsock32,ws2_32
 
       - uses: actions/upload-artifact@v7
@@ -241,18 +271,24 @@ jobs:
     name: Build sdist and test extra dependencies
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v5
+      - uses: actions/checkout@v7
         with:
           submodules: true
           fetch-depth: 0
 
-      - name: Cache installed C core
+      - name: Get OS version for cache key
+        id: os-version
+        run: echo "version=$(lsb_release -rs)" >> "$GITHUB_OUTPUT"
+
+      # sdist needs the parser sources generated in vendor/build, so cache that too
+      - name: Cache C core build
         id: cache-c-core
         uses: actions/cache@v5
         with:
           path: |
+            vendor/build
             vendor/install
-          key: C-core-cache-${{ runner.os }}-${{ hashFiles('.git/modules/**/HEAD') }}
+          key: C-core-build-sdist-v1-${{ runner.os }}-${{ steps.os-version.outputs.version }}-${{ hashFiles('.git/modules/vendor/source/igraph/HEAD') }}
 
       - name: Install OS dependencies
         if: steps.cache-c-core.outputs.cache-hit != 'true' # Only needed when building the C core
@@ -261,7 +297,7 @@ jobs:
       - uses: actions/setup-python@v6
         name: Install Python
         with:
-          python-version: "3.9"
+          python-version: "3.11"
 
       - name: Build sdist
         run: |
@@ -287,10 +323,14 @@ jobs:
     env:
       IGRAPH_CMAKE_EXTRA_ARGS: -DFORCE_COLORED_OUTPUT=ON
     steps:
-      - uses: actions/checkout@v5
+      - uses: actions/checkout@v7
         with:
           submodules: true
           fetch-depth: 0
+
+      - name: Get OS version for cache key
+        id: os-version
+        run: echo "version=$(lsb_release -rs)" >> "$GITHUB_OUTPUT"
 
       - name: Cache installed C core
         id: cache-c-core
@@ -299,7 +339,7 @@ jobs:
           path: |
             vendor/build
             vendor/install
-          key: C-core-build-sanitizer-v1-${{ runner.os }}-${{ hashFiles('.git/modules/vendor/source/igraph/HEAD') }}
+          key: C-core-build-sanitizer-v1-${{ runner.os }}-${{ steps.os-version.outputs.version }}-${{ hashFiles('.git/modules/vendor/source/igraph/HEAD') }}
 
       - name: Install OS dependencies
         if: steps.cache-c-core.outputs.cache-hit != 'true' # Only needed when building the C core

@@ -121,14 +121,14 @@ char* igraphmodule_PyObject_ConvertToCString(PyObject* string) {
   if (string == NULL) {
     /* Nothing to do */
   } else if (PyBaseString_Check(string)) {
-    result = PyUnicode_CopyAsString(string);
+    result = igraphmodule_PyUnicode_CopyAsString(string);
   } else {
     string = PyObject_Str(string);
     if (string == NULL) {
       return NULL;
     }
 
-    result = PyUnicode_CopyAsString(string);
+    result = igraphmodule_PyUnicode_CopyAsString(string);
     Py_DECREF(string);
   }
 
@@ -165,7 +165,7 @@ PyObject* igraphmodule_PyRange_create(Py_ssize_t start, Py_ssize_t stop, Py_ssiz
   return result;
 }
 
-char* PyUnicode_CopyAsString(PyObject* string) {
+char* igraphmodule_PyUnicode_CopyAsString(PyObject* string) {
   PyObject* bytes;
   char* result;
 
@@ -195,7 +195,18 @@ char* PyUnicode_CopyAsString(PyObject* string) {
   return result;
 }
 
-int PyUnicode_IsEqualToUTF8String(PyObject* py_string,
+/**
+ * Checks whether a Python string is equal to a UTF-8 encoded C string.
+ *
+ * Returns 1 if they are equal, 0 if they are not (or if the Python object is
+ * not a string), and -1 with a Python exception set if the C string could not
+ * be converted to a Python string.
+ *
+ * Do not use the result directly as a boolean, as in
+ * if (igraphmodule_PyUnicode_IsEqualToUTF8String(...)) { ... }; the error
+ * value -1 would then count as a match. Check for a negative result first.
+ */
+int igraphmodule_PyUnicode_IsEqualToUTF8String(PyObject* py_string,
 		const char* c_string) {
 	PyObject* c_string_conv;
 	int result;
@@ -205,7 +216,7 @@ int PyUnicode_IsEqualToUTF8String(PyObject* py_string,
 
 	c_string_conv = PyUnicode_FromString(c_string);
 	if (c_string_conv == 0)
-		return 0;
+		return -1;
 
 	result = (PyUnicode_Compare(py_string, c_string_conv) == 0);
 	Py_DECREF(c_string_conv);

@@ -58,7 +58,7 @@ igraphmodule_EdgeSeqObject*
 igraphmodule_EdgeSeq_copy(igraphmodule_EdgeSeqObject* o) {
   igraphmodule_EdgeSeqObject *copy;
 
-  copy = (igraphmodule_EdgeSeqObject*) PyType_GenericNew(Py_TYPE(o), 0, 0);
+  copy = (igraphmodule_EdgeSeqObject*) PyType_GenericNew(Py_TYPE((PyObject*)o), 0, 0);
   if (copy == NULL) {
     return NULL;
   }
@@ -81,7 +81,7 @@ igraphmodule_EdgeSeq_copy(igraphmodule_EdgeSeqObject* o) {
 
   copy->gref = o->gref;
   if (o->gref) {
-    Py_INCREF(o->gref);
+    Py_INCREF((PyObject*)o->gref);
   }
 
   RC_ALLOC("EdgeSeq(copy)", copy);
@@ -1015,7 +1015,7 @@ PyMethodDef igraphmodule_EdgeSeq_methods[] = {
  */
 PyObject* igraphmodule_EdgeSeq_get_graph(igraphmodule_EdgeSeqObject* self,
   void* closure) {
-  Py_INCREF(self->gref);
+  Py_INCREF((PyObject*)self->gref);
   return (PyObject*)self->gref;
 }
 

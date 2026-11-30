@@ -581,7 +581,7 @@ igraph_int_t igraphmodule_Vertex_get_index_igraph_integer(igraphmodule_VertexObj
  */
 PyObject* igraphmodule_Vertex_get_graph(igraphmodule_VertexObject* self,
   void* closure) {
-  Py_INCREF(self->gref);
+  Py_INCREF((PyObject*)self->gref);
   return (PyObject*)self->gref;
 }
 
@@ -695,7 +695,7 @@ static PyObject* _convert_to_vertex_list(igraphmodule_VertexObject* vertex, PyOb
                                                               \
       /* Prepend ourselves to args */                         \
       new_args = PyTuple_New(num_args);                       \
-      Py_INCREF(self);                                        \
+      Py_INCREF((PyObject*)self);                                        \
       PyTuple_SetItem(new_args, 0, (PyObject*)self);          \
       for (i = 1; i < num_args; i++) {                        \
         item = PyTuple_GetItem(args, i - 1);                  \

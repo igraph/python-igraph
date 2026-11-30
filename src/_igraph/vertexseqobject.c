@@ -58,7 +58,7 @@ igraphmodule_VertexSeqObject*
 igraphmodule_VertexSeq_copy(igraphmodule_VertexSeqObject* o) {
   igraphmodule_VertexSeqObject *copy;
 
-  copy = (igraphmodule_VertexSeqObject*) PyType_GenericNew(Py_TYPE(o), 0, 0);
+  copy = (igraphmodule_VertexSeqObject*) PyType_GenericNew(Py_TYPE((PyObject*)o), 0, 0);
   if (copy == NULL) {
     return NULL;
   }
@@ -80,7 +80,7 @@ igraphmodule_VertexSeq_copy(igraphmodule_VertexSeqObject* o) {
   }
 
   copy->gref = o->gref;
-  if (o->gref) Py_INCREF(o->gref);
+  if (o->gref) Py_INCREF((PyObject*)o->gref);
   RC_ALLOC("VertexSeq(copy)", copy);
 
   return copy;
@@ -981,7 +981,7 @@ int igraphmodule_VertexSeq_to_vector_t(igraphmodule_VertexSeqObject *self,
  */
 PyObject* igraphmodule_VertexSeq_get_graph(igraphmodule_VertexSeqObject* self,
   void* closure) {
-  Py_INCREF(self->gref);
+  Py_INCREF((PyObject*)self->gref);
   return (PyObject*)self->gref;
 }
 
