@@ -159,19 +159,16 @@ def _graph_from_weighted_sparse_matrix(
         corresponding loop edge. When C{"twice"}, the diagonal is assumed to
         contain I{twice} the weight of the corresponding loop edge.
     """
-    # This function assumes there is scipy and the matrix is a scipy sparse
-    # matrix. The caller should make sure those conditions are met.
-    from scipy import sparse
-
-    if not isinstance(matrix, (sparse.coo_matrix, *([sparse.coo_array] if hasattr(sparse, "coo_array") else []))):
-        matrix = matrix.tocoo()
-
     nvert = max(matrix.shape)
     if min(matrix.shape) != nvert:
         raise ValueError("Matrix must be square")
 
-    # Shorthand notation
-    m = matrix
+    # Multiple stored entries at one coordinate represent a single weight.
+    # Work on a copy so summing duplicates and dropping zeros leave the input intact.
+    m = matrix.tocoo(copy=True)
+    if not getattr(matrix, "has_canonical_format", False):
+        m.sum_duplicates()
+    m.eliminate_zeros()
 
     mode = _convert_mode_argument(mode)
 
@@ -199,7 +196,7 @@ def _graph_from_weighted_sparse_matrix(
             pair = (i, j) if i < j else (j, i)
             nedges[pair] = fun(nedges.get(pair, 0), n)
 
-        edges, weights = zip(*nedges.items())
+        edges, weights = list(nedges), list(nedges.values())
 
     elif mode == "min":
         tmp = {(i, j): n for i, j, n in zip(m_row, m_col, m_data)}

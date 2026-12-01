@@ -794,6 +794,40 @@ class GeneratorTests(unittest.TestCase):
         self.assertListEqual(el, [(0, 1), (0, 2), (1, 0), (2, 2), (3, 1)])
         self.assertListEqual(g.es["w0"], [1, 2, 2, 1.25, 1])
 
+    @parameterized.expand(["coo_array", "coo_matrix"])
+    @unittest.skipIf(sparse is None, "test case depends on SciPy")
+    def testSparseWeightedAdjacencyDuplicateCoordinates(self, cls):
+        # The first two entries represent one edge of weight 2. The entries
+        # for (1, 2) cancel, and the two diagonal entries represent one loop.
+        values = [1, 1, 2, 5, -5, 1, 3]
+        rows = [0, 0, 1, 1, 1, 2, 2]
+        cols = [1, 1, 0, 2, 2, 2, 2]
+        mat = getattr(sparse, cls)((values, (rows, cols)), shape=(3, 3))
+        dense = mat.toarray()
+        for mode in ("directed", "upper", "lower", "undirected", "max", "min", "plus"):
+            with self.subTest(mode=mode):
+                actual = Graph.Weighted_Adjacency(mat, mode=mode)
+                expected = Graph.Weighted_Adjacency(dense, mode=mode)
+                self.assertCountEqual(
+                    zip(actual.get_edgelist(), actual.es["weight"]),
+                    zip(expected.get_edgelist(), expected.es["weight"]),
+                )
+        graph = Graph.Weighted_Adjacency(mat, loops="twice")
+        self.assertEqual(graph.es[graph.get_eid(2, 2)]["weight"], 2)
+        self.assertEqual(mat.data.tolist(), values)
+        self.assertEqual(mat.row.tolist(), rows)
+        self.assertEqual(mat.col.tolist(), cols)
+
+    @unittest.skipIf(sparse is None, "test case depends on SciPy")
+    def testSparseWeightedAdjacencyCancellingDuplicates(self):
+        mat = sparse.coo_matrix(([1, -1], ([0, 0], [1, 1])), shape=(2, 2))
+        for mode in ("directed", "max", "plus"):
+            with self.subTest(mode=mode):
+                graph = Graph.Weighted_Adjacency(mat, mode=mode)
+                self.assertEqual(graph.vcount(), 2)
+                self.assertEqual(graph.ecount(), 0)
+                self.assertEqual(graph.es["weight"], [])
+
     @unittest.skipIf((np is None) or (pd is None), "test case depends on NumPy/Pandas")
     def testDataFrame(self):
         edges = pd.DataFrame(
