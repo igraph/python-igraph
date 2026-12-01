@@ -21,6 +21,9 @@
 
 ### Fixed
 
+- `Graph.Weighted_Adjacency()` now sums duplicate entries in sparse
+  adjacency matrices before creating edges (#903).
+
 - Errors raised while converting a boolean argument to a boolean (e.g. when
   passing a NumPy array with more than one element) are now propagated
   correctly instead of being treated as `True` and left pending.
