@@ -5,6 +5,7 @@
 ### Added
 
 - Added support for Python 3.15.
+- Added `Graph.count_triangles()` to count triangles without listing them (#865).
 
 ### Changed
 

@@ -7496,6 +7496,19 @@ PyObject *igraphmodule_Graph_dyad_census(igraphmodule_GraphObject *self, PyObjec
 }
 
 /** \ingroup python_interface_graph
+ * \brief Counts the triangles of the graph
+ * \sa igraph_count_triangles
+ */
+PyObject *igraphmodule_Graph_count_triangles(igraphmodule_GraphObject *self, PyObject* Py_UNUSED(_null)) {
+  igraph_real_t count;
+
+  if (igraph_count_triangles(&self->g, &count)) {
+    return igraphmodule_handle_igraph_error();
+  }
+  return igraphmodule_real_t_to_PyObject(count, IGRAPHMODULE_TYPE_INT);
+}
+
+/** \ingroup python_interface_graph
  * \brief Lists the triangles of the graph
  * \return the triangles of the graph as a list of triplets with vertex IDs
  * \sa igraph_list_triangles
@@ -17051,6 +17064,15 @@ struct PyMethodDef igraphmodule_Graph_methods[] = {
    "L{Graph}, which wraps the result in a L{TriadCensus} object.\n"
    "It is advised to use that. The name of the triplet classes are\n"
    "also documented there.\n\n"
+  },
+  {"count_triangles", (PyCFunction) igraphmodule_Graph_count_triangles,
+   METH_NOARGS,
+   "count_triangles()\n--\n\n"
+   "Counts the triangles in the graph.\n\n"
+   "Edge directions, multiple edges and self-loops are ignored.\n\n"
+   "@return: the number of fully connected vertex triples.\n"
+   "@see: L{list_triangles()} to list the triangles, and\n"
+   "  L{transitivity_undirected()} for the global transitivity (clustering coefficient)."
   },
   {"list_triangles", (PyCFunction) igraphmodule_Graph_list_triangles,
    METH_NOARGS,
