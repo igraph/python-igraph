@@ -35,6 +35,15 @@ class MotifTests(unittest.TestCase):
 
 
 class TrianglesTests(unittest.TestCase):
+    def testCountTriangles(self):
+        self.assertEqual(Graph().count_triangles(), 0)
+        self.assertEqual(Graph.Full(5).count_triangles(), 10)
+
+        g = Graph([(0, 1), (1, 2), (0, 2), (1, 0), (2, 2)], directed=True)
+        count = g.count_triangles()
+        self.assertIsInstance(count, int)
+        self.assertEqual(count, 1)
+
     def testListTriangles(self):
         g = Graph.Famous("petersen")
         self.assertEqual([], g.list_triangles())
