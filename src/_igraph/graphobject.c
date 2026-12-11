@@ -10567,6 +10567,10 @@ typedef struct {
   PyObject* callback_fn;
   PyObject* graph1;
   PyObject* graph2;
+  /* Used only by igraphmodule_i_Graph_isomorphic_vf2_callback_fn(): */
+  igraph_bool_t found;          /* set to true when a match is found */
+  igraph_vector_int_t* map12;   /* if not NULL, receives the last match */
+  igraph_vector_int_t* map21;   /* if not NULL, receives the last match */
 } igraphmodule_i_Graph_isomorphic_vf2_callback_data_t;
 
 igraph_error_t igraphmodule_i_Graph_isomorphic_vf2_callback_fn(
@@ -10577,6 +10581,17 @@ igraph_error_t igraphmodule_i_Graph_isomorphic_vf2_callback_fn(
   igraph_bool_t retval;
   PyObject *map12_o, *map21_o;
   PyObject *result_o;
+
+  /* Record the match before calling the user's callback, so that the caller
+   * can report the match at which the callback stopped the search. map12 and
+   * map21 are owned by the C core and are only valid during this call. */
+  data->found = true;
+  if (data->map12 && igraph_vector_int_update(data->map12, map12) != IGRAPH_SUCCESS) {
+    return IGRAPH_ENOMEM;
+  }
+  if (data->map21 && igraph_vector_int_update(data->map21, map21) != IGRAPH_SUCCESS) {
+    return IGRAPH_ENOMEM;
+  }
 
   map12_o = igraphmodule_vector_int_t_to_PyList(map12);
   if (map12_o == NULL) {
@@ -10759,12 +10774,18 @@ PyObject *igraphmodule_Graph_isomorphic_vf2(igraphmodule_GraphObject * self,
         edge_compat_fn == Py_None ? 0 : igraphmodule_i_Graph_isomorphic_vf2_edge_compat_fn,
         &callback_data);
   } else {
+    /* map12 and map21 are workspace of the C function, not outputs, so we
+     * do not pass ours. The callback copies each match into them instead. */
+    callback_data.found = false;
+    callback_data.map12 = map12;
+    callback_data.map21 = map21;
     retval = igraph_get_isomorphisms_vf2_callback(&self->g, &other->g,
-        color1, color2, edge_color1, edge_color2, map12, map21,
+        color1, color2, edge_color1, edge_color2, NULL, NULL,
         igraphmodule_i_Graph_isomorphic_vf2_callback_fn,
         node_compat_fn == Py_None ? 0 : igraphmodule_i_Graph_isomorphic_vf2_node_compat_fn,
         edge_compat_fn == Py_None ? 0 : igraphmodule_i_Graph_isomorphic_vf2_edge_compat_fn,
         &callback_data);
+    res = callback_data.found;
   }
 
   if (color1) { igraph_vector_int_destroy(color1); free(color1); }
@@ -11093,12 +11114,18 @@ PyObject *igraphmodule_Graph_subisomorphic_vf2(igraphmodule_GraphObject * self,
         edge_compat_fn == Py_None ? 0 : igraphmodule_i_Graph_isomorphic_vf2_edge_compat_fn,
         &callback_data);
   } else {
+    /* map12 and map21 are workspace of the C function, not outputs, so we
+     * do not pass ours. The callback copies each match into them instead. */
+    callback_data.found = false;
+    callback_data.map12 = map12;
+    callback_data.map21 = map21;
     retval = igraph_get_subisomorphisms_vf2_callback(&self->g, &other->g,
-        color1, color2, edge_color1, edge_color2, map12, map21,
+        color1, color2, edge_color1, edge_color2, NULL, NULL,
         igraphmodule_i_Graph_isomorphic_vf2_callback_fn,
         node_compat_fn == Py_None ? 0 : igraphmodule_i_Graph_isomorphic_vf2_node_compat_fn,
         edge_compat_fn == Py_None ? 0 : igraphmodule_i_Graph_isomorphic_vf2_edge_compat_fn,
         &callback_data);
+    res = callback_data.found;
   }
 
   if (color1) { igraph_vector_int_destroy(color1); free(color1); }
@@ -18105,7 +18132,12 @@ struct PyMethodDef igraphmodule_Graph_methods[] = {
    "  the first graph, the second graph, a mapping from the nodes of the\n"
    "  first graph to the second, and a mapping from the nodes of the second\n"
    "  graph to the first. The function must return C{True} if the search\n"
-   "  should continue or C{False} otherwise.\n"
+   "  should continue or C{False} otherwise. When a callback is given, the\n"
+   "  boolean result is C{True} if at least one isomorphism was found, and\n"
+   "  the returned mappings (if requested) are those of the last\n"
+   "  isomorphism passed to the callback, i.e. the one at which the callback\n"
+   "  stopped the search by returning C{False}, or the last one found if it\n"
+   "  never did. If no isomorphism was found, the mappings are empty lists.\n"
    "@param node_compat_fn: a function that receives the two graphs and two\n"
    "  node indices (one from the first graph, one from the second graph) and\n"
    "  returns C{True} if the nodes given by the two indices are compatible\n"
@@ -18230,7 +18262,12 @@ struct PyMethodDef igraphmodule_Graph_methods[] = {
    "  the first graph, the second graph, a mapping from the nodes of the\n"
    "  first graph to the second, and a mapping from the nodes of the second\n"
    "  graph to the first. The function must return C{True} if the search\n"
-   "  should continue or C{False} otherwise.\n"
+   "  should continue or C{False} otherwise. When a callback is given, the\n"
+   "  boolean result is C{True} if at least one subisomorphism was found, and\n"
+   "  the returned mappings (if requested) are those of the last\n"
+   "  subisomorphism passed to the callback, i.e. the one at which the callback\n"
+   "  stopped the search by returning C{False}, or the last one found if it\n"
+   "  never did. If no subisomorphism was found, the mappings are empty lists.\n"
    "@param node_compat_fn: a function that receives the two graphs and two\n"
    "  node indices (one from the first graph, one from the second graph) and\n"
    "  returns C{True} if the nodes given by the two indices are compatible\n"
