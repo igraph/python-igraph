@@ -1,6 +1,8 @@
 import random
 import unittest
 
+import igraph
+
 from igraph import Graph, Matrix
 
 
@@ -194,6 +196,105 @@ class PruferTests(unittest.TestCase):
         self.assertEqual([3, 3, 3, 4], g.to_prufer())
 
 
+class ConversionError(Exception):
+    pass
+
+
+class FailingIterList(list):
+    """List whose iterator raises an exception after the first item."""
+
+    def __iter__(self):
+        if self:
+            yield self[0]
+        raise ConversionError("iteration failed")
+
+
+class FailingLenList(list):
+    """List whose length cannot be queried."""
+
+    def __len__(self):
+        raise ConversionError("len() failed")
+
+
+class FailingBool:
+    def __bool__(self):
+        raise ConversionError("bool() failed")
+
+
+def failing_generator(*items):
+    yield from items
+    raise ConversionError("iteration failed")
+
+
+class ExceptionPropagationTests(unittest.TestCase):
+    """Exceptions raised while converting Python sequences and iterables
+    to igraph vectors must propagate unchanged instead of being replaced
+    by SystemError or MemoryError, or being ignored."""
+
+    def assertPropagates(self, func, *args, **kwds):
+        with self.assertRaises(ConversionError):
+            func(*args, **kwds)
+
+    def testRealVector(self):
+        g = Graph(2, [(0, 1)])
+        # igraphmodule_PyObject_float_to_vector_t()
+        self.assertPropagates(g.strength, weights=FailingIterList([1.0]))
+        self.assertPropagates(g.strength, weights=FailingLenList([1.0]))
+        # igraphmodule_PyObject_to_vector_t()
+        self.assertPropagates(Graph.Chung_Lu, FailingIterList([1.0, 1.0]))
+        self.assertPropagates(Graph.Chung_Lu, FailingLenList([1.0, 1.0]))
+
+    def testIntVector(self):
+        # igraphmodule_PyObject_to_vector_int_t()
+        self.assertPropagates(igraph.is_degree_sequence, failing_generator(1, 1))
+        self.assertPropagates(igraph.is_degree_sequence, FailingLenList([1, 1]))
+
+    def testBoolVector(self):
+        # igraphmodule_PyObject_to_vector_bool_t()
+        self.assertPropagates(
+            Graph.Lattice, [3, 3], circular=failing_generator(True)
+        )
+        self.assertPropagates(
+            Graph.Lattice, [3, 3], circular=failing_generator(FailingBool())
+        )
+        self.assertPropagates(
+            Graph.Lattice, [3, 3], circular=[True, FailingBool()]
+        )
+        self.assertPropagates(
+            Graph.Lattice, [3, 3], circular=FailingLenList([True, True])
+        )
+
+    def testEdgeList(self):
+        # igraphmodule_PyObject_to_edgelist()
+        self.assertPropagates(Graph, 3, failing_generator((0, 1)))
+
+    def testIntVectorList(self):
+        # igraphmodule_PyObject_to_vector_int_list_t()
+        g = Graph.Ring(4)
+        pattern = Graph(2, [(0, 1)])
+        self.assertPropagates(
+            g.subisomorphic_lad, pattern, domains=failing_generator([0, 1])
+        )
+
+    def testAdjacencyMatrixAssignment(self):
+        # igraphmodule_i_Graph_adjmatrix_set_index_row()
+        g = Graph(3)
+        with self.assertRaises(ConversionError):
+            g[0, :] = failing_generator(1)
+        self.assertEqual(0, g.ecount())
+
+    def testGraphIterator(self):
+        # igraphmodule_append_PyIter_of_graphs_to_vector_ptr_t_with_type()
+        # The public igraph.disjoint_union() etc. convert their argument
+        # to a list in Python, so call the C functions directly.
+        from igraph._igraph import _disjoint_union, _intersection, _union
+
+        g1, g2 = Graph(1), Graph(2)
+        self.assertPropagates(_disjoint_union, failing_generator(g1, g2))
+        self.assertPropagates(_union, failing_generator(g1, g2), False)
+        self.assertPropagates(_intersection, failing_generator(g1, g2), False)
+
+
 def suite():
     direction_suite = unittest.defaultTestLoader.loadTestsFromTestCase(
         DirectedUndirectedTests
@@ -202,7 +303,12 @@ def suite():
         GraphRepresentationTests
     )
     prufer_suite = unittest.defaultTestLoader.loadTestsFromTestCase(PruferTests)
-    return unittest.TestSuite([direction_suite, representation_suite, prufer_suite])
+    exception_suite = unittest.defaultTestLoader.loadTestsFromTestCase(
+        ExceptionPropagationTests
+    )
+    return unittest.TestSuite(
+        [direction_suite, representation_suite, prufer_suite, exception_suite]
+    )
 
 
 def test():
