@@ -21,6 +21,14 @@
 
 ### Fixed
 
+- Exceptions raised by a sequence or iterable while it is converted to a list
+  of numbers, edges or graphs (e.g. by its `__iter__()` or `__len__()`
+  method) are now propagated instead of being replaced by `SystemError` or
+  `MemoryError` or being ignored.
+
+- Fixed a crash in `Graph.subisomorphic_lad()` when an element of `domains`
+  could not be converted to a list of vertex IDs.
+
 - Errors raised while converting a boolean argument to a boolean (e.g. when
   passing a NumPy array with more than one element) are now propagated
   correctly instead of being treated as `True` and left pending.
