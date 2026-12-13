@@ -347,7 +347,11 @@ static int igraphmodule_i_Graph_adjmatrix_set_index_row(igraph_t* graph,
       Py_DECREF(item);
       IGRAPH_VIT_NEXT(vit);
     }
-    if (!IGRAPH_VIT_END(vit)) {
+    if (ok && PyErr_Occurred()) {
+      /* PyIter_Next() returns NULL both at the end of the iteration and
+       * when the iterator raised an exception */
+      ok = false;
+    } else if (ok && !IGRAPH_VIT_END(vit)) {
       PY_IGRAPH_WARN(
         "iterable was shorter than the number of vertices in the vertex "
         "sequence"

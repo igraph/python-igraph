@@ -1147,8 +1147,8 @@ int igraphmodule_PyObject_to_vector_t(PyObject *list, igraph_vector_t *v, igraph
   if (PySequence_Check(list)) {
     size_hint = PySequence_Size(list);
     if (size_hint < 0) {
-      /* should not happen but let's try to recover */
-      size_hint = 0;
+      /* __len__() raised an exception; propagate it */
+      return 1;
     }
   } else {
     size_hint = 0;
@@ -1201,6 +1201,13 @@ int igraphmodule_PyObject_to_vector_t(PyObject *list, igraph_vector_t *v, igraph
       }
     }
     Py_DECREF(it);
+
+    /* PyIter_Next() returns NULL both at the end of the iteration and when
+     * the iterator raised an exception */
+    if (PyErr_Occurred()) {
+      igraph_vector_destroy(v);
+      return 1;
+    }
   } else {
     /* list is not iterable; maybe it's a single number? */
     PyErr_Clear();
@@ -1253,8 +1260,8 @@ int igraphmodule_PyObject_float_to_vector_t(PyObject *list, igraph_vector_t *v) 
   if (PySequence_Check(list)) {
     size_hint = PySequence_Size(list);
     if (size_hint < 0) {
-      /* should not happen but let's try to recover */
-      size_hint = 0;
+      /* __len__() raised an exception; propagate it */
+      return 1;
     }
   } else {
     size_hint = 0;
@@ -1302,6 +1309,13 @@ int igraphmodule_PyObject_float_to_vector_t(PyObject *list, igraph_vector_t *v) 
       }
     }
     Py_DECREF(it);
+
+    /* PyIter_Next() returns NULL both at the end of the iteration and when
+     * the iterator raised an exception */
+    if (PyErr_Occurred()) {
+      igraph_vector_destroy(v);
+      return 1;
+    }
   } else {
     /* list is not iterable; maybe it's a single number? */
     PyErr_Clear();
@@ -1381,6 +1395,13 @@ int igraphmodule_PyObject_to_vector_int_t(PyObject *list, igraph_vector_int_t *v
       }
 
       Py_DECREF(it);
+
+      /* PyIter_Next() returns NULL both at the end of the iteration and when
+       * the iterator raised an exception */
+      if (PyErr_Occurred()) {
+        igraph_vector_int_destroy(v);
+        return 1;
+      }
     } else {
       PyErr_SetString(PyExc_TypeError, "sequence or iterable expected");
       return 1;
@@ -1390,6 +1411,9 @@ int igraphmodule_PyObject_to_vector_int_t(PyObject *list, igraph_vector_int_t *v
   }
 
   j = PySequence_Size(list);
+  if (j < 0) {
+    return 1;
+  }
 
   if (igraph_vector_int_init(v, j)) {
     igraphmodule_handle_igraph_error();
@@ -1455,18 +1479,35 @@ int igraphmodule_PyObject_to_vector_bool_t(PyObject *list,
     PyObject *it = PyObject_GetIter(list);
     if (it) {
       PyObject *item;
-      igraph_vector_bool_init(v, 0);
+      int truth;
+      if (igraph_vector_bool_init(v, 0)) {
+        igraphmodule_handle_igraph_error();
+        Py_DECREF(it);
+        return 1;
+      }
       while ((item = PyIter_Next(it)) != 0) {
-        if (igraph_vector_bool_push_back(v, PyObject_IsTrue(item))) {
-          igraphmodule_handle_igraph_error();
+        truth = PyObject_IsTrue(item);
+        Py_DECREF(item);
+        if (truth < 0) {
           igraph_vector_bool_destroy(v);
-          Py_DECREF(item);
           Py_DECREF(it);
           return 1;
         }
-        Py_DECREF(item);
+        if (igraph_vector_bool_push_back(v, truth)) {
+          igraphmodule_handle_igraph_error();
+          igraph_vector_bool_destroy(v);
+          Py_DECREF(it);
+          return 1;
+        }
       }
       Py_DECREF(it);
+
+      /* PyIter_Next() returns NULL both at the end of the iteration and when
+       * the iterator raised an exception */
+      if (PyErr_Occurred()) {
+        igraph_vector_bool_destroy(v);
+        return 1;
+      }
       return 0;
     } else {
       PyErr_SetString(PyExc_TypeError, "sequence or iterable expected");
@@ -1475,13 +1516,24 @@ int igraphmodule_PyObject_to_vector_bool_t(PyObject *list,
     return 0;
   }
 
-  j=PySequence_Size(list);
-  igraph_vector_bool_init(v, j);
+  j = PySequence_Size(list);
+  if (j < 0) {
+    return 1;
+  }
+  if (igraph_vector_bool_init(v, j)) {
+    igraphmodule_handle_igraph_error();
+    return 1;
+  }
   for (i=0; i<j; i++) {
     item=PySequence_GetItem(list, i);
     if (item) {
-      VECTOR(*v)[i]=PyObject_IsTrue(item);
+      int truth = PyObject_IsTrue(item);
       Py_DECREF(item);
+      if (truth < 0) {
+        igraph_vector_bool_destroy(v);
+        return 1;
+      }
+      VECTOR(*v)[i] = truth;
     } else {
       /* this should not happen, but we return anyway.
        * an IndexError exception was set by PySequence_GetItem
@@ -1964,6 +2016,14 @@ int igraphmodule_PyObject_to_edgelist(
   }
 
   Py_DECREF(it);
+
+  /* PyIter_Next() returns NULL both at the end of the iteration and when
+   * the iterator raised an exception */
+  if (PyErr_Occurred()) {
+    igraph_vector_int_destroy(v);
+    return 1;
+  }
+
   return 0;
 }
 
@@ -3022,6 +3082,14 @@ int igraphmodule_PyObject_to_vector_ptr_t(PyObject* list, igraph_vector_ptr_t* v
   }
 
   Py_DECREF(it);
+
+  /* PyIter_Next() returns NULL both at the end of the iteration and when
+   * the iterator raised an exception */
+  if (PyErr_Occurred()) {
+    igraph_vector_ptr_destroy_all(vec);
+    return 1;
+  }
+
   return 0;
 }
 
@@ -3092,6 +3160,14 @@ int igraphmodule_PyObject_to_vector_int_ptr_t(PyObject* list, igraph_vector_ptr_
   }
 
   Py_DECREF(it);
+
+  /* PyIter_Next() returns NULL both at the end of the iteration and when
+   * the iterator raised an exception */
+  if (PyErr_Occurred()) {
+    igraph_vector_ptr_destroy_all(vec);
+    return 1;
+  }
+
   return 0;
 }
 
@@ -3146,6 +3222,14 @@ int igraphmodule_PyObject_to_vector_list_t(PyObject* list, igraph_vector_list_t*
   }
 
   Py_DECREF(it);
+
+  /* PyIter_Next() returns NULL both at the end of the iteration and when
+   * the iterator raised an exception */
+  if (PyErr_Occurred()) {
+    igraph_vector_list_destroy(veclist);
+    return 1;
+  }
+
   return 0;
 }
 
@@ -3200,6 +3284,14 @@ int igraphmodule_PyObject_to_vector_int_list_t(PyObject* list, igraph_vector_int
   }
 
   Py_DECREF(it);
+
+  /* PyIter_Next() returns NULL both at the end of the iteration and when
+   * the iterator raised an exception */
+  if (PyErr_Occurred()) {
+    igraph_vector_int_list_destroy(veclist);
+    return 1;
+  }
+
   return 0;
 }
 
@@ -3353,8 +3445,18 @@ int igraphmodule_append_PyIter_of_graphs_to_vector_ptr_t(PyObject *it,
       Py_DECREF(t);
       return 1;
     }
-    igraph_vector_ptr_push_back(v, &((igraphmodule_GraphObject*)t)->g);
+    if (igraph_vector_ptr_push_back(v, &((igraphmodule_GraphObject*)t)->g)) {
+      igraphmodule_handle_igraph_error();
+      Py_DECREF(t);
+      return 1;
+    }
     Py_DECREF(t);
+  }
+
+  /* PyIter_Next() returns NULL both at the end of the iteration and when
+   * the iterator raised an exception */
+  if (PyErr_Occurred()) {
+    return 1;
   }
 
   return 0;
@@ -3388,8 +3490,18 @@ int igraphmodule_append_PyIter_of_graphs_to_vector_ptr_t_with_type(PyObject *it,
       *g_type = Py_TYPE(t);
       first = 0;
     }
-    igraph_vector_ptr_push_back(v, &((igraphmodule_GraphObject*)t)->g);
+    if (igraph_vector_ptr_push_back(v, &((igraphmodule_GraphObject*)t)->g)) {
+      igraphmodule_handle_igraph_error();
+      Py_DECREF(t);
+      return 1;
+    }
     Py_DECREF(t);
+  }
+
+  /* PyIter_Next() returns NULL both at the end of the iteration and when
+   * the iterator raised an exception */
+  if (PyErr_Occurred()) {
+    return 1;
   }
 
   return 0;
