@@ -66,6 +66,35 @@ class GraphAdjacencyMatrixLikeIndexingTests(unittest.TestCase):
         self.assertEqual([1, 3, 5, 5, 1, 2], g.es["weight"])
         self.assertEqual([None, None, 1, 2, None, None], g.es["w"])
 
+    def testSubmatrixAssignment(self):
+        g = Graph(4, [(0, 2)])
+        g.es["weight"] = [1]
+        g[[0, 1], [2, 3]] = 5
+        self.assertEqual([(0, 2), (0, 3), (1, 2), (1, 3)], g.get_edgelist())
+        self.assertEqual([5, 5, 5, 5], g.es["weight"])
+
+        g[[0, 1], [2, 3]] = [0, 7]
+        self.assertEqual([(0, 3), (1, 3)], g.get_edgelist())
+        self.assertEqual([7, 7], g.es["weight"])
+
+    def testSubmatrixAssignmentWithFailingIterator(self):
+        # A failed assignment must raise the original exception and must not
+        # add the edges that were collected before the failure
+        def failing():
+            yield 1
+            raise RuntimeError("failed")
+
+        for index in ((slice(1), slice(None)), (slice(None), slice(None))):
+            for weighted in (False, True):
+                g = Graph(3, [(1, 2)])
+                if weighted:
+                    g.es["weight"] = [3]
+                with self.assertRaisesRegex(RuntimeError, "failed"):
+                    g[index] = failing()
+                self.assertEqual([(1, 2)], g.get_edgelist())
+                if weighted:
+                    self.assertEqual([3], g.es["weight"])
+
 
 def suite():
     adjacency_suite = unittest.defaultTestLoader.loadTestsFromTestCase(

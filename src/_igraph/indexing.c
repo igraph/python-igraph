@@ -519,7 +519,7 @@ int igraphmodule_Graph_adjmatrix_set_index(igraph_t* graph,
         while (!IGRAPH_VIT_END(vit)) {
           vid1 = IGRAPH_VIT_GET(vit);
           if (igraphmodule_i_Graph_adjmatrix_set_index_row(
-                graph, vid1, &vs2, IGRAPH_OUT, values, new_value, &data) == 0) {
+                graph, vid1, &vs2, IGRAPH_OUT, values, new_value, &data) != 0) {
             ok = false;
             break;
           }
