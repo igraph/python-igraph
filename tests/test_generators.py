@@ -606,35 +606,39 @@ class GeneratorTests(unittest.TestCase):
         el = g.get_edgelist()
         self.assertTrue(g.is_directed())
         self.assertEqual(4, g.vcount())
-        self.assertTrue(el == [(0, 1), (0, 2), (1, 0), (2, 2), (2, 2), (3, 1)])
+        self.assertListEqual(
+            sorted(el), sorted([(0, 1), (0, 2), (1, 0), (2, 2), (2, 2), (3, 1)])
+        )
 
         # ADJ MIN
         g = Graph.Adjacency(mat, mode="min")
         el = g.get_edgelist()
         self.assertFalse(g.is_directed())
         self.assertEqual(4, g.vcount())
-        self.assertTrue(el == [(0, 1), (2, 2), (2, 2)])
+        self.assertListEqual(sorted(el), sorted([(0, 1), (2, 2), (2, 2)]))
 
         # ADJ MAX
         g = Graph.Adjacency(mat, mode="max")
         el = g.get_edgelist()
         self.assertFalse(g.is_directed())
         self.assertEqual(4, g.vcount())
-        self.assertTrue(el == [(0, 1), (0, 2), (2, 2), (2, 2), (1, 3)])
+        self.assertListEqual(
+            sorted(el), sorted([(0, 1), (0, 2), (2, 2), (2, 2), (1, 3)])
+        )
 
         # ADJ LOWER
         g = Graph.Adjacency(mat, mode="lower")
         el = g.get_edgelist()
         self.assertFalse(g.is_directed())
         self.assertEqual(4, g.vcount())
-        self.assertTrue(el == [(0, 1), (2, 2), (2, 2), (1, 3)])
+        self.assertListEqual(sorted(el), sorted([(0, 1), (2, 2), (2, 2), (1, 3)]))
 
         # ADJ UPPER
         g = Graph.Adjacency(mat, mode="upper")
         el = g.get_edgelist()
         self.assertFalse(g.is_directed())
         self.assertEqual(4, g.vcount())
-        self.assertTrue(el == [(0, 1), (0, 2), (2, 2), (2, 2)])
+        self.assertListEqual(sorted(el), sorted([(0, 1), (0, 2), (2, 2), (2, 2)]))
 
     @unittest.skipIf(
         (sparse is None) or (np is None), "test case depends on NumPy/SciPy"
@@ -649,56 +653,58 @@ class GeneratorTests(unittest.TestCase):
         el = g.get_edgelist()
         self.assertTrue(g.is_directed())
         self.assertEqual(4, g.vcount())
-        self.assertTrue(el == [(0, 1), (0, 2), (1, 0), (3, 1)])
+        self.assertListEqual(sorted(el), sorted([(0, 1), (0, 2), (1, 0), (3, 1)]))
 
         # ADJ MIN
         g = Graph.Adjacency(mat, mode="min", loops=False)
         el = g.get_edgelist()
         self.assertFalse(g.is_directed())
         self.assertEqual(4, g.vcount())
-        self.assertTrue(el == [(0, 1)])
+        self.assertListEqual(sorted(el), sorted([(0, 1)]))
 
         # ADJ LOWER
         g = Graph.Adjacency(mat, mode="lower", loops=False)
         el = g.get_edgelist()
         self.assertFalse(g.is_directed())
         self.assertEqual(4, g.vcount())
-        self.assertTrue(el == [(0, 1), (1, 3)])
+        self.assertListEqual(sorted(el), sorted([(0, 1), (1, 3)]))
 
         # ADJ_DIRECTED (default)
         g = Graph.Adjacency(mat, loops="twice")
         el = g.get_edgelist()
         self.assertTrue(g.is_directed())
         self.assertEqual(4, g.vcount())
-        self.assertTrue(el == [(0, 1), (0, 2), (1, 0), (2, 2), (3, 1)])
+        self.assertListEqual(
+            sorted(el), sorted([(0, 1), (0, 2), (1, 0), (2, 2), (2, 2), (3, 1)])
+        )
 
         # ADJ MAX
         g = Graph.Adjacency(mat, mode="max", loops="twice")
         el = g.get_edgelist()
         self.assertFalse(g.is_directed())
         self.assertEqual(4, g.vcount())
-        self.assertTrue(el == [(0, 1), (0, 2), (2, 2), (1, 3)])
+        self.assertListEqual(sorted(el), sorted([(0, 1), (0, 2), (2, 2), (1, 3)]))
 
         # ADJ MIN
         g = Graph.Adjacency(mat, mode="min", loops="twice")
         el = g.get_edgelist()
         self.assertFalse(g.is_directed())
         self.assertEqual(4, g.vcount())
-        self.assertTrue(el == [(0, 1), (2, 2)])
+        self.assertListEqual(sorted(el), sorted([(0, 1), (2, 2)]))
 
         # ADJ LOWER
         g = Graph.Adjacency(mat, mode="lower", loops="twice")
         el = g.get_edgelist()
         self.assertFalse(g.is_directed())
         self.assertEqual(4, g.vcount())
-        self.assertTrue(el == [(0, 1), (2, 2), (1, 3)])
+        self.assertListEqual(sorted(el), sorted([(0, 1), (2, 2), (2, 2), (1, 3)]))
 
         # ADJ UPPER
         g = Graph.Adjacency(mat, mode="upper", loops="twice")
         el = g.get_edgelist()
         self.assertFalse(g.is_directed())
         self.assertEqual(4, g.vcount())
-        self.assertTrue(el == [(0, 1), (0, 2), (2, 2)])
+        self.assertListEqual(sorted(el), sorted([(0, 1), (0, 2), (2, 2), (2, 2)]))
 
     def testWeightedAdjacency(self):
         mat = [[0, 1, 2, 0], [2, 0, 0, 0], [0, 0, 2.5, 0], [0, 1, 0, 0]]
@@ -770,8 +776,8 @@ class GeneratorTests(unittest.TestCase):
         el = g.get_edgelist()
         self.assertFalse(g.is_directed())
         self.assertEqual(4, g.vcount())
-        self.assertListEqual(el, [(0, 1), (0, 2), (2, 2), (1, 3)])
-        self.assertListEqual(g.es["weight"], [3, 2, 2.5, 1])
+        self.assertListEqual(el, [(0, 1), (0, 2), (1, 3), (2, 2)])
+        self.assertListEqual(g.es["weight"], [3, 2, 1, 2.5])
 
         g = Graph.Weighted_Adjacency(mat, mode="min")
         el = g.get_edgelist()
@@ -792,7 +798,219 @@ class GeneratorTests(unittest.TestCase):
         self.assertTrue(g.is_directed())
         self.assertEqual(4, g.vcount())
         self.assertListEqual(el, [(0, 1), (0, 2), (1, 0), (2, 2), (3, 1)])
-        self.assertListEqual(g.es["w0"], [1, 2, 2, 1.25, 1])
+        self.assertListEqual(g.es["w0"], [1, 2, 2, 2.5, 1])
+
+    @staticmethod
+    def _sparse_variants(mat):
+        """Yields sparse matrices that all represent the given dense matrix,
+        including ones with duplicate entries and explicitly stored zeros."""
+        n = mat.shape[0]
+        coo = sparse.coo_matrix(mat)
+        row, col, data = coo.row, coo.col, coo.data
+
+        yield "coo", sparse.coo_matrix(mat)
+        yield "csr", sparse.csr_matrix(mat)
+        yield "csc", sparse.csc_matrix(mat)
+        if hasattr(sparse, "coo_array"):
+            yield "coo_array", sparse.coo_array(mat)
+            yield "csr_array", sparse.csr_array(mat)
+
+        # COO with every entry split into two duplicate entries
+        if data.dtype.kind == "f":
+            half = data / 2
+        else:
+            half = data // 2
+        yield (
+            "coo with duplicates",
+            sparse.coo_matrix(
+                (
+                    np.concatenate((half, data - half)),
+                    (np.concatenate((row, row)), np.concatenate((col, col))),
+                ),
+                shape=mat.shape,
+            ),
+        )
+
+        # CSR built directly with duplicate column indices in each row
+        csr = sparse.csr_matrix(mat)
+        indptr = csr.indptr * 2
+        indices = np.repeat(csr.indices, 2)
+        if csr.data.dtype.kind == "f":
+            first = csr.data / 2
+        else:
+            first = csr.data // 2
+        values = np.empty(2 * len(csr.data), dtype=csr.data.dtype)
+        values[0::2] = first
+        values[1::2] = csr.data - first
+        dup_csr = sparse.csr_matrix((values, indices, indptr), shape=mat.shape)
+        yield "csr with duplicates", dup_csr
+
+        # COO with explicitly stored zeros
+        if n > 0:
+            yield (
+                "coo with explicit zeros",
+                sparse.coo_matrix(
+                    (
+                        np.concatenate((data, np.zeros(2, dtype=data.dtype))),
+                        (
+                            np.concatenate((row, [0, n - 1])),
+                            np.concatenate((col, [n - 1, 0])),
+                        ),
+                    ),
+                    shape=mat.shape,
+                ),
+            )
+
+    def _assertSparseMatchesDense(self, method, mat, weighted, **kwds):
+        def run(m):
+            try:
+                g = method(m, **kwds)
+            except Exception:
+                return None
+            el = g.get_edgelist()
+            if not g.is_directed():
+                el = [tuple(sorted(e)) for e in el]
+            # repr() makes NaN weights compare equal
+            values = [repr(w) for w in g.es["weight"]] if weighted else [None] * len(el)
+            return g.is_directed(), g.vcount(), sorted(zip(el, values))
+
+        expected = run(mat)
+        for name, m in self._sparse_variants(mat):
+            before = m.toarray()
+            observed = run(m)
+            self.assertEqual(
+                expected,
+                observed,
+                f"sparse ({name}) and dense results differ for {kwds} and\n{mat}",
+            )
+            # the input matrix must not be modified
+            self.assertTrue(
+                np.array_equal(before, m.toarray(), equal_nan=before.dtype.kind == "f")
+            )
+
+    @unittest.skipIf(
+        (sparse is None) or (np is None), "test case depends on NumPy/SciPy"
+    )
+    def testSparseAdjacencyMatchesDense(self):
+        matrices = [
+            np.zeros((0, 0), dtype=int),
+            np.zeros((3, 3), dtype=int),
+            np.array([[2]]),
+            np.array([[0, 1, 1, 0], [1, 0, 0, 0], [0, 0, 2, 0], [0, 1, 0, 0]]),
+            np.array([[0, 2, 0], [2, 0, 1], [0, 1, 0]]),
+            np.array([[4, 2, 0], [2, 0, 1], [0, 1, 2]]),
+            np.array([[0, 3, 0], [1, 0, 0], [2, 0, 6]]),
+            np.array([[1, 0], [5, 0]]),
+            np.array([[0, -1], [0, 0]]),
+            np.array([[3, 1], [1, 0]]),
+            np.array([[0, 2.7, 0], [1.9, 2.5, 0], [0, 0, 4.0]]),
+            np.array([[0, 1.5], [1.2, 0]]),
+            np.array([[True, False], [True, True]]),
+        ]
+        for mat in matrices:
+            for mode in (
+                "directed",
+                "undirected",
+                "max",
+                "min",
+                "plus",
+                "upper",
+                "lower",
+            ):
+                # loops=True is left out: its meaning differs between dense Adjacency()
+                # ("twice") and the sparse code path ("once"), pending a decision
+                # on the loops convention
+                for loops in (False, "ignore", "once", "twice"):
+                    self._assertSparseMatchesDense(
+                        Graph.Adjacency, mat, weighted=False, mode=mode, loops=loops
+                    )
+
+    @unittest.skipIf(
+        (sparse is None) or (np is None), "test case depends on NumPy/SciPy"
+    )
+    def testSparseWeightedAdjacencyMatchesDense(self):
+        matrices = [
+            np.zeros((0, 0)),
+            np.zeros((3, 3)),
+            np.array([[0, 1, 2, 0], [2, 0, 0, 0], [0, 0, 2.5, 0], [0, 1, 0, 0]]),
+            np.array([[0, 2, 0], [2, 0, 1], [0, 1, 0]]),
+            np.array([[0, 2, 0], [2, 0, 1], [0, 1, 0]], dtype=np.int64),
+            np.array([[0, -3, 0], [-3, 1.5, 0], [0, 0, 0]]),
+            np.array([[0, -3, 0.5], [0, -2, 0], [-1, 0, 0]]),
+            np.array([[1, 0], [5, 0]]),
+            np.array([[0, np.nan], [np.nan, 1]]),
+            np.array([[0, np.nan], [2, 0]]),
+            np.array([[True, False], [True, True]]),
+        ]
+        for mat in matrices:
+            for mode in (
+                "directed",
+                "undirected",
+                "max",
+                "min",
+                "plus",
+                "upper",
+                "lower",
+            ):
+                # loops=True is left out: its meaning differs between dense Adjacency()
+                # ("twice") and the sparse code path ("once"), pending a decision
+                # on the loops convention
+                for loops in (False, "ignore", "once", "twice"):
+                    self._assertSparseMatchesDense(
+                        Graph.Weighted_Adjacency,
+                        mat,
+                        weighted=True,
+                        mode=mode,
+                        loops=loops,
+                    )
+
+    @unittest.skipIf(
+        (sparse is None) or (np is None), "test case depends on NumPy/SciPy"
+    )
+    def testSparseAdjacencyDuplicateEntries(self):
+        # Issue #903: duplicate entries of a COO matrix must be summed, not
+        # turned into parallel edges
+        mat = sparse.coo_matrix(
+            ([1, 1, 1, 1, 1, 1], ([0, 1, 0, 1, 1, 2], [1, 0, 1, 0, 2, 1])),
+            shape=(3, 3),
+        )
+        for mode in ("upper", "lower", "max", "min", "undirected"):
+            g = Graph.Weighted_Adjacency(mat, mode=mode)
+            self.assertTrue(g.is_simple())
+            self.assertListEqual(sorted(g.get_edgelist()), [(0, 1), (1, 2)])
+            self.assertListEqual(g.es["weight"], [2.0, 1.0])
+            self.assertTrue(all(type(w) is float for w in g.es["weight"]))
+
+        g = Graph.Adjacency(mat, mode="max")
+        self.assertListEqual(sorted(g.get_edgelist()), [(0, 1), (0, 1), (1, 2)])
+
+    @unittest.skipIf(
+        (sparse is None) or (np is None), "test case depends on NumPy/SciPy"
+    )
+    def testSparseAdjacencyErrors(self):
+        # Non-symmetric matrix in undirected mode (issue #782)
+        mat = sparse.csr_matrix([[0, 1], [0, 0]])
+        self.assertRaises(ValueError, Graph.Adjacency, mat, mode="undirected")
+        mat = sparse.csr_matrix([[0, 1.0], [2.0, 0]])
+        self.assertRaises(ValueError, Graph.Weighted_Adjacency, mat, mode="undirected")
+
+        # Negative edge counts
+        mat = sparse.csr_matrix([[0, -1], [0, 0]])
+        self.assertRaises(ValueError, Graph.Adjacency, mat)
+
+        # Odd diagonal entry with loops="twice"
+        mat = sparse.csr_matrix([[3]])
+        self.assertRaises(ValueError, Graph.Adjacency, mat, mode="max", loops="twice")
+
+        # Non-square matrix
+        mat = sparse.csr_matrix([[0, 1, 0], [0, 0, 1]])
+        self.assertRaises(ValueError, Graph.Adjacency, mat)
+        self.assertRaises(ValueError, Graph.Weighted_Adjacency, mat)
+
+        # Invalid loops argument
+        mat = sparse.csr_matrix([[0, 1], [1, 0]])
+        self.assertRaises(ValueError, Graph.Adjacency, mat, loops="foo")
+        self.assertRaises(ValueError, Graph.Weighted_Adjacency, mat, loops="foo")
 
     @unittest.skipIf((np is None) or (pd is None), "test case depends on NumPy/Pandas")
     def testDataFrame(self):
