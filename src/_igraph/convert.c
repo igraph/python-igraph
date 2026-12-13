@@ -3055,15 +3055,17 @@ int igraphmodule_PyObject_to_vector_ptr_t(PyObject* list, igraph_vector_ptr_t* v
     if (subvec == 0) {
       Py_DECREF(item);
       Py_DECREF(it);
+      igraph_vector_ptr_destroy_all(vec);
       PyErr_NoMemory();
       return 1;
     }
 
     if (igraphmodule_PyObject_to_vector_t(item, subvec, need_non_negative)) {
+      /* the conversion function has already destroyed 'subvec' if it was
+       * initialized at all */
       Py_DECREF(item);
       Py_DECREF(it);
-      igraph_vector_destroy(subvec);
-      free(subvec);
+      IGRAPH_FREE(subvec);
       igraph_vector_ptr_destroy_all(vec);
       return 1;
     }
@@ -3071,9 +3073,10 @@ int igraphmodule_PyObject_to_vector_ptr_t(PyObject* list, igraph_vector_ptr_t* v
     Py_DECREF(item);
 
     if (igraph_vector_ptr_push_back(vec, subvec)) {
+      igraphmodule_handle_igraph_error();
       Py_DECREF(it);
       igraph_vector_destroy(subvec);
-      free(subvec);
+      IGRAPH_FREE(subvec);
       igraph_vector_ptr_destroy_all(vec);
       return 1;
     }
@@ -3133,15 +3136,17 @@ int igraphmodule_PyObject_to_vector_int_ptr_t(PyObject* list, igraph_vector_ptr_
     if (subvec == 0) {
       Py_DECREF(item);
       Py_DECREF(it);
+      igraph_vector_ptr_destroy_all(vec);
       PyErr_NoMemory();
       return 1;
     }
 
     if (igraphmodule_PyObject_to_vector_int_t(item, subvec)) {
+      /* the conversion function has already destroyed 'subvec' if it was
+       * initialized at all */
       Py_DECREF(item);
       Py_DECREF(it);
-      igraph_vector_int_destroy(subvec);
-      free(subvec);
+      IGRAPH_FREE(subvec);
       igraph_vector_ptr_destroy_all(vec);
       return 1;
     }
@@ -3149,9 +3154,10 @@ int igraphmodule_PyObject_to_vector_int_ptr_t(PyObject* list, igraph_vector_ptr_
     Py_DECREF(item);
 
     if (igraph_vector_ptr_push_back(vec, subvec)) {
+      igraphmodule_handle_igraph_error();
       Py_DECREF(it);
       igraph_vector_int_destroy(subvec);
-      free(subvec);
+      IGRAPH_FREE(subvec);
       igraph_vector_ptr_destroy_all(vec);
       return 1;
     }
@@ -3202,9 +3208,10 @@ int igraphmodule_PyObject_to_vector_list_t(PyObject* list, igraph_vector_list_t*
 
   while ((item = PyIter_Next(it)) != 0) {
     if (igraphmodule_PyObject_to_vector_t(item, &vec, 0)) {
+      /* the conversion function has already destroyed 'vec' if it was
+       * initialized at all */
       Py_DECREF(item);
       Py_DECREF(it);
-      igraph_vector_destroy(&vec);
       igraph_vector_list_destroy(veclist);
       return 1;
     }
@@ -3212,6 +3219,7 @@ int igraphmodule_PyObject_to_vector_list_t(PyObject* list, igraph_vector_list_t*
     Py_DECREF(item);
 
     if (igraph_vector_list_push_back(veclist, &vec)) {
+      igraphmodule_handle_igraph_error();
       Py_DECREF(it);
       igraph_vector_destroy(&vec);
       igraph_vector_list_destroy(veclist);
@@ -3264,9 +3272,10 @@ int igraphmodule_PyObject_to_vector_int_list_t(PyObject* list, igraph_vector_int
 
   while ((item = PyIter_Next(it)) != 0) {
     if (igraphmodule_PyObject_to_vector_int_t(item, &vec)) {
+      /* the conversion function has already destroyed 'vec' if it was
+       * initialized at all */
       Py_DECREF(item);
       Py_DECREF(it);
-      igraph_vector_int_destroy(&vec);
       igraph_vector_int_list_destroy(veclist);
       return 1;
     }
@@ -3274,6 +3283,7 @@ int igraphmodule_PyObject_to_vector_int_list_t(PyObject* list, igraph_vector_int
     Py_DECREF(item);
 
     if (igraph_vector_int_list_push_back(veclist, &vec)) {
+      igraphmodule_handle_igraph_error();
       Py_DECREF(it);
       igraph_vector_int_destroy(&vec);
       igraph_vector_int_list_destroy(veclist);
