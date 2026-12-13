@@ -489,10 +489,16 @@ class CentralityTests(unittest.TestCase):
         self.assertTrue(max(abs(x - y) for x, y in zip(cent, cent2)) < 0.001)
 
     def testPageRankWeights(self):
-        g = Graph.Ring(4, directed=True)
+        # Vertex 0 has two out-edges with different weights, so the weights
+        # affect the result
+        g = Graph(3, [(0, 1), (0, 2), (1, 0), (2, 0)], directed=True)
         g.es["weight"] = [1, 2, 3, 4]
         g.es["label"] = ["a", "b", "c", "d"]
         expected = g.pagerank(weights="weight")
+        unweighted = g.pagerank()
+        self.assertGreater(max(abs(x - y) for x, y in zip(expected, unweighted)), 0.01)
+        self.assertAlmostEqual(expected[1], 0.1878, places=3)
+        self.assertAlmostEqual(expected[2], 0.3257, places=3)
 
         # Sequences other than lists are accepted
         for weights in ([1, 2, 3, 4], (1, 2, 3, 4), [1.0, 2.0, 3.0, 4.0]):
