@@ -1971,7 +1971,10 @@ int igraphmodule_PyObject_to_edgelist(
  * \ingroup python_interface_conversion
  * \brief Checks whether a vertex or edge attribute with the given name exists
  *
- * Raises a \c KeyError if it does not.
+ * Raises a \c KeyError if it does not. Also raises a \c ValueError if the
+ * name contains a null character, because the attribute handler looks up
+ * attributes by their names as C strings, which would silently truncate the
+ * name and could select a different attribute.
  *
  * \param self the Python Graph object whose attributes are queried
  * \param name the attribute name (a Python string)
@@ -1983,6 +1986,16 @@ static int igraphmodule_i_check_attribute_exists(igraphmodule_GraphObject *self,
   PyObject *dict = ATTR_STRUCT_DICT(&self->g)[
     attr_type == ATTRIBUTE_TYPE_VERTEX ? ATTRHASH_IDX_VERTEX : ATTRHASH_IDX_EDGE
   ];
+  Py_ssize_t nul_pos;
+
+  nul_pos = PyUnicode_FindChar(name, 0, 0, PY_SSIZE_T_MAX, 1);
+  if (nul_pos == -2) {
+    return 1;
+  }
+  if (nul_pos >= 0) {
+    PyErr_SetString(PyExc_ValueError, "Attribute names must not contain null characters.");
+    return 1;
+  }
 
   if (PyDict_GetItemWithError(dict, name) != NULL) {
     return 0;
