@@ -21,6 +21,20 @@
 
 ### Fixed
 
+- `Graph.Adjacency()` and `Graph.Weighted_Adjacency()` now give the same graph
+  for a SciPy sparse matrix as for the equivalent dense matrix. Previously,
+  duplicate entries of a sparse matrix (e.g. in COO format) were not summed and
+  gave multi-edges or wrong weights (#903); a non-symmetric sparse matrix was
+  accepted with `mode="undirected"` instead of raising an error (#782);
+  sparse matrices with floating-point or boolean entries were rejected by
+  `Graph.Adjacency()` (#771); explicitly stored zeros gave zero-weight edges;
+  negative weights were replaced by zero with `mode="max"`; negative edge
+  counts were silently ignored; and `loops="twice"` halved the diagonal also
+  in the `"directed"`, `"upper"` and `"lower"` modes, and truncated it for
+  integer matrices. Edge weights are now Python floats instead of NumPy
+  scalars. The order of the edges created from a sparse matrix may differ from
+  earlier versions.
+
 - Errors raised while converting a boolean argument to a boolean (e.g. when
   passing a NumPy array with more than one element) are now propagated
   correctly instead of being treated as `True` and left pending.
