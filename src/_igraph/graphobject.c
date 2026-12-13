@@ -14646,7 +14646,8 @@ struct PyMethodDef igraphmodule_Graph_methods[] = {
    "  - C{\"ignore\"} - ignore loop edges in the diagonal\n"
    "  - C{\"once\"} - treat the diagonal entries as loop edge counts\n"
    "  - C{\"twice\"} - treat the diagonal entries as I{twice} the number\n"
-   "    of loop edges\n"
+   "    of loop edges; odd diagonal entries raise an error. Treated as\n"
+   "    C{\"once\"} in the C{\"directed\"}, C{\"upper\"} and C{\"lower\"} modes.\n"
    },
 
   /* interface to igraph_asymmetric_preference_game */
@@ -15433,10 +15434,12 @@ struct PyMethodDef igraphmodule_Graph_methods[] = {
    "@param mode: the mode to be used. Possible values are:\n"
    "\n"
    "  - C{\"directed\"} - the graph will be directed and a matrix\n"
-   "    element gives the number of edges between two vertices.\n"
-   "  - C{\"undirected\"} - alias to C{\"max\"} for convenience.\n"
-   "  - C{\"max\"}   - undirected graph will be created and the number of\n"
-   "    edges between vertex M{i} and M{j} is M{max(A(i,j), A(j,i))}\n"
+   "    element gives the weight of the edge between two vertices.\n"
+   "  - C{\"undirected\"} - the graph will be undirected and a matrix\n"
+   "    element gives the weight of the edge between two vertices. The\n"
+   "    input matrix must be symmetric.\n"
+   "  - C{\"max\"}   - undirected graph will be created and the weight of\n"
+   "    the edge between vertex M{i} and M{j} is M{max(A(i,j), A(j,i))}\n"
    "  - C{\"min\"}   - like C{\"max\"}, but with M{min(A(i,j), A(j,i))}\n"
    "  - C{\"plus\"}  - like C{\"max\"}, but with M{A(i,j) + A(j,i)}\n"
    "  - C{\"upper\"} - undirected graph with the upper right triangle of\n"
@@ -15447,7 +15450,9 @@ struct PyMethodDef igraphmodule_Graph_methods[] = {
    "    the diagonal of the adjacency matrix will be ignored. When C{True} or\n"
    "    C{\"once\"}, the diagonal is assumed to contain the weight of the\n"
    "    corresponding loop edge. When C{\"twice\"}, the diagonal is assumed to\n"
-   "    contain I{twice} the weight of the corresponding loop edge.\n"
+   "    contain I{twice} the weight of the corresponding loop edge. C{\"twice\"}\n"
+   "    is treated as C{\"once\"} in the C{\"directed\"}, C{\"upper\"} and\n"
+   "    C{\"lower\"} modes.\n"
    "@return: a pair consisting of the graph itself and its edge weight vector\n"
   },
 
