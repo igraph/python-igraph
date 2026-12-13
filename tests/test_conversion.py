@@ -276,6 +276,17 @@ class ExceptionPropagationTests(unittest.TestCase):
             g.subisomorphic_lad, pattern, domains=failing_generator([0, 1])
         )
 
+    def testIntVectorListInvalidItem(self):
+        # igraphmodule_PyObject_to_vector_int_list_t() used to destroy an
+        # uninitialized vector when an item could not be converted
+        g = Graph.Ring(4)
+        pattern = Graph(2, [(0, 1)])
+        for _ in range(20):
+            with self.assertRaises(TypeError):
+                g.subisomorphic_lad(pattern, domains=["ab", [0]])
+            with self.assertRaises(TypeError):
+                g.subisomorphic_lad(pattern, domains=[[0], "ab"])
+
     def testAdjacencyMatrixAssignment(self):
         # igraphmodule_i_Graph_adjmatrix_set_index_row()
         g = Graph(3)
