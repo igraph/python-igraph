@@ -74,6 +74,11 @@ class MaxFlowTests(unittest.TestCase):
             self.assertRaises(ValueError, call, bad)
             self.assertRaises(ValueError, call, "label")
 
+        # Attribute names with null characters are rejected instead of being
+        # truncated at the null character
+        g.es["capacity\x00alt"] = [1] * g.ecount()
+        self.assertRaises(ValueError, g.maxflow_value, 0, 3, "capacity\x00alt")
+
         # Missing capacities are rejected, not silently replaced by 1
         g = g.copy()
         g.add_edge(0, 3)

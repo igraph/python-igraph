@@ -509,6 +509,11 @@ class CentralityTests(unittest.TestCase):
         )
         self.assertRaises(KeyError, g.pagerank, weights="no_such_attribute")
 
+        # Attribute names with null characters are rejected instead of being
+        # truncated at the null character
+        g.es["weight\x00alt"] = [4, 3, 2, 1]
+        self.assertRaises(ValueError, g.pagerank, weights="weight\x00alt")
+
         # Missing attribute values are rejected
         g.add_edge(0, 2)
         self.assertRaises(ValueError, g.pagerank, weights="weight")
