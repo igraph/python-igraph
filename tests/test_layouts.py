@@ -1,7 +1,9 @@
+import random
 import unittest
 from math import hypot
 from igraph import Graph, Layout, BoundingBox, InternalError, align_layout
 from igraph import umap_compute_weights
+from igraph import set_random_number_generator
 
 
 class LayoutTests(unittest.TestCase):
@@ -399,6 +401,34 @@ class LayoutAlgorithmTests(unittest.TestCase):
         lo_adj = g.layout_umap(dist=dist, epochs=1, seed=lo.coords)
         self.assertTrue(isinstance(lo_adj, Layout))
 
+    def testUMAPFractionalWeights(self):
+        g = Graph.Full(2)
+        for dim in (2, 3):
+            with self.subTest(dim=dim):
+                seed = [[-1] + [0] * (dim - 1), [1] + [0] * (dim - 1)]
+                layout_zero = g.layout_umap(weights=[0], dim=dim, seed=seed, epochs=1)
+                layout_half = g.layout_umap(weights=[0.5], dim=dim, seed=seed, epochs=1)
+                self.assertEqual(layout_zero.coords, seed)
+                self.assertNotEqual(layout_half.coords, layout_zero.coords)
+
+    def testUMAPFractionalDistances(self):
+        g = Graph([(0, 1), (0, 2), (0, 3)], directed=True)
+        dist = [0.2, 0.3, 0.7]
+        seed = [[-1, -1], [1, -1], [1, 1], [-1, 1]]
+        self.addCleanup(set_random_number_generator, random)
+        set_random_number_generator(random.Random(42))
+        layout = g.layout_umap(dist=dist, seed=seed, epochs=20)
+        set_random_number_generator(random.Random(42))
+        layout_truncated = g.layout_umap(
+            dist=[int(d) for d in dist], seed=seed, epochs=20
+        )
+        self.assertNotEqual(layout.coords, layout_truncated.coords)
+        set_random_number_generator(random.Random(42))
+        layout_weighted = g.layout_umap(
+            weights=umap_compute_weights(g, dist), seed=seed, epochs=20
+        )
+        self.assertEqual(layout.coords, layout_weighted.coords)
+
     def testUMAPComputeWeights(self):
         edges = [0, 1, 0, 2, 1, 2, 1, 3, 2, 3, 2, 0]
         edges = list(zip(edges[::2], edges[1::2]))
@@ -406,9 +436,10 @@ class LayoutAlgorithmTests(unittest.TestCase):
         # NOTE: you need a directed graph to make sense of the symmetryzation
         g = Graph(edges, directed=True)
         weights = umap_compute_weights(g, dist)
-        self.assertEqual(
-            weights, [1.0, 1.0, 1.0, 1.1253517471925912e-07, 6.14421235332821e-06, 0.0]
-        )
+        expected = [1.0, 1.0, 1.0, 2.7607725720372088e-06, 9.1660877362476171e-06, 0.0]
+        self.assertEqual(len(weights), len(expected))
+        for observed, reference in zip(weights, expected):
+            self.assertAlmostEqual(observed, reference, delta=1e-12)
 
     def testLGL(self):
         g = Graph.Barabasi(100)

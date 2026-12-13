@@ -9164,7 +9164,7 @@ PyObject *igraphmodule_Graph_layout_umap(
       PyErr_NoMemory();
       return NULL;
     }
-    if (igraphmodule_PyObject_to_vector_t(dist_o, dist, 0)) {
+    if (igraphmodule_PyObject_float_to_vector_t(dist_o, dist)) {
       igraph_matrix_destroy(&m);
       free(dist);
       return NULL;
@@ -9179,7 +9179,7 @@ PyObject *igraphmodule_Graph_layout_umap(
       PyErr_NoMemory();
       return NULL;
     }
-    if (igraphmodule_PyObject_to_vector_t(weights_o, dist, 0)) {
+    if (igraphmodule_PyObject_float_to_vector_t(weights_o, dist)) {
       igraph_matrix_destroy(&m);
       free(dist);
       return NULL;
