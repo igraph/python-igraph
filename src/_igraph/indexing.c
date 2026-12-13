@@ -241,12 +241,12 @@ int igraphmodule_i_Graph_adjmatrix_set_index_data_init(
 
   if (igraph_vector_int_init(&data->to_delete, 0)) {
     igraphmodule_handle_igraph_error();
-    igraph_vector_int_destroy(&data->to_delete);
+    igraph_vector_int_destroy(&data->to_add);
     return -1;
   }
 
   data->to_add_values = PyList_New(0);
-  if (data->to_add_values == 0) {
+  if (data->to_add_values == NULL) {
     igraph_vector_int_destroy(&data->to_add);
     igraph_vector_int_destroy(&data->to_delete);
     return -1;
@@ -266,7 +266,7 @@ static int igraphmodule_i_Graph_adjmatrix_set_index_row(igraph_t* graph,
     igraph_int_t from, igraph_vs_t* to, igraph_neimode_t neimode,
     PyObject* values, PyObject* new_value,
     igraphmodule_i_Graph_adjmatrix_set_index_data_t* data) {
-  PyObject *iter = 0, *item;
+  PyObject *iter = NULL, *item;
   igraph_vit_t vit;
   igraph_int_t v, v1, v2, eid;
   igraph_bool_t deleting, ok = true;
@@ -277,7 +277,7 @@ static int igraphmodule_i_Graph_adjmatrix_set_index_row(igraph_t* graph,
     iter = PyObject_GetIter(new_value);
     if (PyErr_Occurred()) {
       /* Object is not an iterable. Clear the exception */
-      iter = 0;
+      iter = NULL;
       PyErr_Clear();
     }
   }
@@ -293,11 +293,11 @@ static int igraphmodule_i_Graph_adjmatrix_set_index_row(igraph_t* graph,
   /* The two branches of the next `if' are almost the same; make sure
    * you make changes to both branches if appropriate! */
 
-  if (iter != 0) {
+  if (iter != NULL) {
     /* The new value is an iterable, so it must have exactly as many elements
      * as the number of vertices in the graph. If it has less, we simply
      * skip the rest (with a warning) */
-    while (!IGRAPH_VIT_END(vit) && (item = PyIter_Next(iter)) != 0) {
+    while (!IGRAPH_VIT_END(vit) && (item = PyIter_Next(iter)) != NULL) {
       v = IGRAPH_VIT_GET(vit);
 
       /* Get the ID of the edge between from and v */
@@ -313,6 +313,7 @@ static int igraphmodule_i_Graph_adjmatrix_set_index_row(igraph_t* graph,
           if (igraph_vector_int_push_back(&data->to_delete, eid)) {
             igraphmodule_handle_igraph_error();
             igraph_vector_int_clear(&data->to_delete);
+            Py_DECREF(item);
             ok = false;
             break;
           }
@@ -324,23 +325,27 @@ static int igraphmodule_i_Graph_adjmatrix_set_index_row(igraph_t* graph,
               igraph_vector_int_push_back(&data->to_add, v2)) {
             igraphmodule_handle_igraph_error();
             igraph_vector_int_clear(&data->to_add);
+            Py_DECREF(item);
             ok = false;
             break;
           }
-          if (values != 0) {
-            Py_INCREF(new_value);
-            if (PyList_Append(data->to_add_values, new_value)) {
-              Py_DECREF(new_value);
+          if (values != NULL) {
+            /* PyList_Append() does not steal the reference */
+            if (PyList_Append(data->to_add_values, item)) {
               igraph_vector_int_clear(&data->to_add);
+              Py_DECREF(item);
               ok = false;
               break;
             }
           }
-        } else if (values != 0) {
+        } else if (values != NULL) {
           /* Setting attribute */
           Py_INCREF(item);
-          if (PyList_SetItem(values, eid, item)) {
+          if (PyList_SetItem(values, eid, item)) { /* reference stolen here */
             igraph_vector_int_clear(&data->to_add);
+            Py_DECREF(item);
+            ok = false;
+            break;
           }
         }
       }
@@ -392,20 +397,21 @@ static int igraphmodule_i_Graph_adjmatrix_set_index_row(igraph_t* graph,
             ok = false;
             break;
           }
-          if (values != 0) {
-            Py_INCREF(new_value);
+          if (values != NULL) {
+            /* PyList_Append() does not steal the reference */
             if (PyList_Append(data->to_add_values, new_value)) {
-              Py_DECREF(new_value);
               igraph_vector_int_clear(&data->to_add);
               ok = false;
               break;
             }
           }
-        } else if (values != 0) {
+        } else if (values != NULL) {
           /* Setting attribute */
           Py_INCREF(new_value);
-          if (PyList_SetItem(values, eid, new_value)) {
+          if (PyList_SetItem(values, eid, new_value)) { /* reference stolen here */
             igraph_vector_int_clear(&data->to_add);
+            ok = false;
+            break;
           }
         }
       }
@@ -428,21 +434,30 @@ int igraphmodule_Graph_adjmatrix_set_index(igraph_t* graph,
   igraph_int_t vid1 = -1, vid2 = -1, eid = -1;
   igraph_bool_t ok = true;
   igraphmodule_i_Graph_adjmatrix_set_index_data_t data;
-  char* attr;
+  char* attr = NULL;
+  const char* attr_str;
 
   if (igraphmodule_PyObject_to_vs_t(row_index, &vs1, graph, 0, &vid1))
     return -1;
-  if (igraphmodule_PyObject_to_vs_t(column_index, &vs2, graph, 0, &vid2))
+  if (igraphmodule_PyObject_to_vs_t(column_index, &vs2, graph, 0, &vid2)) {
+    igraph_vs_destroy(&vs1);
     return -1;
+  }
 
-  if (attr_name == 0) {
+  if (attr_name == NULL) {
     /* Using the "weight" attribute by default */
-    values = igraphmodule_get_edge_attribute_values(graph, "weight");
+    attr_str = "weight";
+    values = igraphmodule_get_edge_attribute_values(graph, attr_str);
   } else {
     /* Specifying the name of the attribute */
     attr = igraphmodule_PyObject_ConvertToCString(attr_name);
-    values = igraphmodule_create_or_get_edge_attribute_values(graph, attr);
-    free(attr);
+    if (attr == NULL) {
+      igraph_vs_destroy(&vs1);
+      igraph_vs_destroy(&vs2);
+      return -1;
+    }
+    attr_str = attr;
+    values = igraphmodule_create_or_get_edge_attribute_values(graph, attr_str);
   }
 
   if (vid1 >= 0 && vid2 >= 0) {
@@ -465,7 +480,7 @@ int igraphmodule_Graph_adjmatrix_set_index(igraph_t* graph,
           ok = false;
         }
       }
-      if (ok && values != 0) {
+      if (ok && values != NULL) {
         /* Set the attribute value */
         Py_INCREF(new_value);
         PyList_SetItem(values, eid, new_value); /* reference stolen here */
@@ -479,7 +494,12 @@ int igraphmodule_Graph_adjmatrix_set_index(igraph_t* graph,
      * edge to be deleted. In the second phase, we do the deletions in one
      * batch. Finally, we add the edges to be added.
      */
-    igraphmodule_i_Graph_adjmatrix_set_index_data_init(&data);
+    if (igraphmodule_i_Graph_adjmatrix_set_index_data_init(&data)) {
+      igraph_vs_destroy(&vs1);
+      igraph_vs_destroy(&vs2);
+      free(attr);
+      return -1;
+    }
 
     /* First phase */
     if (vid1 >= 0) {
@@ -515,19 +535,29 @@ int igraphmodule_Graph_adjmatrix_set_index(igraph_t* graph,
         igraphmodule_handle_igraph_error();
         ok = false;
       }
+
+      /* Deleting edges replaces the edge attribute lists of the graph, so
+       * 'values' (a borrowed reference) may point to a list that has been
+       * freed. Look it up again. */
+      if (values != NULL) {
+        values = igraphmodule_get_edge_attribute_values(graph, attr_str);
+      }
     }
 
     if (ok) {
       /* Third phase: add the new edges in one batch */
       if (!igraph_vector_int_empty(&data.to_add)) {
         eid = igraph_ecount(graph);
-        igraph_add_edges(graph, &data.to_add, 0);
-        if (values != 0) {
-          PyList_SetSlice(values, eid, eid+PyList_Size(data.to_add_values),
-              data.to_add_values);
-          if (PyList_Size(values) != igraph_ecount(graph)) {
-            PyErr_SetString(PyExc_ValueError, "hmmm, attribute value list "
-                "length mismatch, this is most likely a bug.");
+        if (igraph_add_edges(graph, &data.to_add, NULL)) {
+          igraphmodule_handle_igraph_error();
+          ok = false;
+        } else if (values != NULL) {
+          if (PyList_SetSlice(values, eid, eid+PyList_Size(data.to_add_values),
+              data.to_add_values)) {
+            ok = false;
+          } else if (PyList_Size(values) != igraph_ecount(graph)) {
+            PyErr_SetString(PyExc_ValueError, "Attribute value list length "
+                "mismatch. This is most likely a bug in igraph.");
             ok = false;
           }
         }
@@ -539,6 +569,7 @@ int igraphmodule_Graph_adjmatrix_set_index(igraph_t* graph,
 
   igraph_vs_destroy(&vs1);
   igraph_vs_destroy(&vs2);
+  free(attr);
 
   return ok ? 0 : -1;
 }
