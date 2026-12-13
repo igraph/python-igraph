@@ -49,6 +49,14 @@
 - Fixed a crash in `Graph.subisomorphic_lad()` when an element of `domains`
   could not be converted to a list of vertex IDs.
 
+- Fixed a use-after-free when assigning to a row or column of the adjacency
+  matrix of a graph that has the corresponding edge attribute, e.g.
+  `g[0, :] = 5` when the graph has a `weight` edge attribute. The new edges
+  got `None` instead of the assigned value, and the process could crash.
+
+- Assigning to a submatrix of the adjacency matrix, e.g.
+  `g[[0, 1], [2, 3]] = 1`, raised `SystemError` and did not modify the graph.
+
 - Errors raised while converting a boolean argument to a boolean (e.g. when
   passing a NumPy array with more than one element) are now propagated
   correctly instead of being treated as `True` and left pending.
