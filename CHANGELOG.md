@@ -37,9 +37,14 @@
 
 - `Graph.Establishment()` truncated the vertex type distribution to integers.
 
-- `Graph.layout_umap()` and `umap_compute_weights()` truncated distances and
-  weights to integers. Thanks to Demetrios Chiuratto Agourakis @agourakis82
-  for fixing this in PR #910!
+- UMAP layouts and computed edge weights could be incorrect when inputs
+  included fractional values. For example, an edge weight of `0.5` was
+  treated as `0`. This affected `Graph.layout_umap(dist=...)` from 0.10.0
+  and `Graph.layout_umap(weights=...)` and `igraph.umap_compute_weights()`
+  from 0.10.3. Upgrade to a release with this fix and recompute affected
+  weights and layouts from the original inputs. (#910)
+  Thanks to Demetrios Chiuratto Agourakis @agourakis82 for fixing this in PR
+  #910!
 
 - Errors raised while converting a boolean argument to a boolean (e.g. when
   passing a NumPy array with more than one element) are now propagated
