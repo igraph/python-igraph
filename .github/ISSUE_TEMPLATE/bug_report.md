@@ -10,6 +10,9 @@ assignees: ''
 **Describe the bug**
 A clear and concise description of what the bug is.
 
+**Use case**
+How did you find the bug and how does it affect your work?
+
 **To reproduce**
 Steps or minimal example code to reproduce the problem.
 
