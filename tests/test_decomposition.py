@@ -768,6 +768,19 @@ class CohesiveBlocksTests(unittest.TestCase):
             ],
         )
 
+    def testCohesiveBlocksSingleBlock(self):
+        # The hierarchy must contain the root even if it has no edges, see #921
+        for g in (Graph(), Graph(1), Graph(2), Graph.Full(3)):
+            cbs = g.cohesive_blocks()
+            self.genericTests(cbs)
+            self.assertEqual(list(cbs), [list(range(g.vcount()))])
+            self.assertEqual(cbs.parents(), [None])
+
+            hierarchy = cbs.hierarchy()
+            self.assertTrue(hierarchy.is_directed())
+            self.assertEqual(hierarchy.vcount(), 1)
+            self.assertEqual(hierarchy.ecount(), 0)
+
     def testCohesiveBlockingErrors(self):
         g = Graph.GRG(100, 0.2)
         g.to_directed()

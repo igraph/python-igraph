@@ -1301,7 +1301,7 @@ class CohesiveBlocks(VertexCover):
         edges = [
             pair for pair in zip(self._parent, range(len(self))) if pair[0] is not None
         ]
-        return Graph(edges, directed=True)
+        return Graph(n=len(self), edges=edges, directed=True)
 
     def max_cohesion(self, idx):
         """Finds the maximum cohesion score among all the groups that contain
