@@ -102,6 +102,52 @@ jobs:
           name: wheels-linux-aarch64-musllinux
           path: ./wheelhouse/*.whl
 
+  build_wheel_linux_riscv64_manylinux:
+    name: Build wheels on Linux (riscv64/manylinux)
+    runs-on: ubuntu-24.04-riscv
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          submodules: true
+          fetch-depth: 0
+
+      - name: Build wheels (manylinux)
+        uses: pypa/cibuildwheel@v4.3.5
+        env:
+          CIBW_BEFORE_BUILD: "yum install -y flex bison libxml2-devel zlib-devel cairo-devel && pip install -U cmake pip setuptools wheel && python setup.py build_c_core"
+          CIBW_ARCHS_LINUX: riscv64
+          CIBW_BUILD: "*-manylinux_riscv64"
+          CIBW_TEST_EXTRAS: test-riscv64
+          CIBW_TEST_ENVIRONMENT: "PIP_EXTRA_INDEX_URL=https://pypi.riseproject.dev/simple PIP_PREFER_BINARY=true"
+
+      - uses: actions/upload-artifact@v7
+        with:
+          name: wheels-linux-riscv64-manylinux
+          path: ./wheelhouse/*.whl
+
+  build_wheel_linux_riscv64_musllinux:
+    name: Build wheels on Linux (riscv64/musllinux)
+    runs-on: ubuntu-24.04-riscv
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          submodules: true
+          fetch-depth: 0
+
+      - name: Build wheels (musllinux)
+        uses: pypa/cibuildwheel@v4.3.5
+        env:
+          CIBW_BEFORE_BUILD: "apk add flex bison libxml2-dev zlib-dev cairo-dev && pip install -U cmake pip setuptools wheel && python setup.py build_c_core"
+          CIBW_ARCHS_LINUX: riscv64
+          CIBW_BUILD: "*-musllinux_riscv64"
+          CIBW_TEST_EXTRAS: test-musl
+          CIBW_TEST_ENVIRONMENT: "PIP_EXTRA_INDEX_URL=https://pypi.riseproject.dev/simple PIP_PREFER_BINARY=true"
+
+      - uses: actions/upload-artifact@v7
+        with:
+          name: wheels-linux-riscv64-musllinux
+          path: ./wheelhouse/*.whl
+
   build_wheel_macos:
     name: Build wheels on macOS (${{ matrix.wheel_arch }})
     runs-on: macos-latest
