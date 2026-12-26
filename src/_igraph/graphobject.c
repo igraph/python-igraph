@@ -18622,6 +18622,7 @@ struct PyMethodDef igraphmodule_Graph_methods[] = {
    METH_NOARGS,
    "cohesive_blocks()\n--\n\n"
    "Calculates the cohesive block structure of the graph.\n\n"
+   "The graph must be undirected and simple.\n\n"
    "Attention: this function has a more convenient interface in class\n"
    "L{Graph}, which wraps the result in a L{CohesiveBlocks} object.\n"
    "It is advised to use that.\n"
