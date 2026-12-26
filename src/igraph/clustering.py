@@ -1617,6 +1617,9 @@ def _cohesive_blocks(graph):
     identified with l > k. Thus a hierarchy of vertex subsets is obtained in
     the end, with the entire graph G at its root.
 
+    The graph must be undirected and simple, i.e. it must not contain loop
+    edges or multi-edges. An error is raised otherwise.
+
     @return: an instance of L{CohesiveBlocks}. See the documentation of
       L{CohesiveBlocks} for more information.
     @see: L{CohesiveBlocks}
