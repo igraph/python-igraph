@@ -56,6 +56,9 @@
   `Graph.contract_vertices()`) no longer fails with an internal error when an
   attribute name contains non-ASCII characters.
 
+- `CohesiveBlocks.hierarchy()` returned a graph with no vertices instead of a
+  single vertex when there was only one cohesive block (#921).
+
 ### Removed
 
 - Removed the undocumented `warnings` argument of `Graph.topological_sorting()`.
