@@ -1,4 +1,6 @@
+import os
 import random
+import tempfile
 import unittest
 
 import igraph
@@ -216,6 +218,21 @@ class FailingLenList(list):
         raise ConversionError("len() failed")
 
 
+class RaisingIterList(list):
+    """List whose __iter__() raises an exception immediately."""
+
+    def __iter__(self):
+        raise ConversionError("__iter__() failed")
+
+
+class RaisingIterable:
+    """Iterable that is not a sequence and whose __iter__() raises an
+    exception immediately."""
+
+    def __iter__(self):
+        raise ConversionError("__iter__() failed")
+
+
 class FailingBool:
     def __bool__(self):
         raise ConversionError("bool() failed")
@@ -240,14 +257,31 @@ class ExceptionPropagationTests(unittest.TestCase):
         # igraphmodule_PyObject_float_to_vector_t()
         self.assertPropagates(g.strength, weights=FailingIterList([1.0]))
         self.assertPropagates(g.strength, weights=FailingLenList([1.0]))
-        # igraphmodule_PyObject_to_vector_t()
+        self.assertPropagates(g.strength, weights=RaisingIterList([1.0]))
         self.assertPropagates(Graph.Chung_Lu, FailingIterList([1.0, 1.0]))
         self.assertPropagates(Graph.Chung_Lu, FailingLenList([1.0, 1.0]))
+        self.assertPropagates(Graph.Chung_Lu, RaisingIterList([1.0, 1.0]))
+
+    def testIntegerValuedRealVector(self):
+        # igraphmodule_PyObject_to_vector_t(), used by write_gml(ids=...)
+        g = Graph(2, [(0, 1)])
+        fd, fname = tempfile.mkstemp(suffix=".gml")
+        os.close(fd)
+        try:
+            for ids in (
+                FailingIterList([1, 2]),
+                FailingLenList([1, 2]),
+                RaisingIterList([1, 2]),
+            ):
+                self.assertPropagates(g.write_gml, fname, ids=ids)
+        finally:
+            os.unlink(fname)
 
     def testIntVector(self):
         # igraphmodule_PyObject_to_vector_int_t()
         self.assertPropagates(igraph.is_degree_sequence, failing_generator(1, 1))
         self.assertPropagates(igraph.is_degree_sequence, FailingLenList([1, 1]))
+        self.assertPropagates(igraph.is_degree_sequence, RaisingIterable())
 
     def testBoolVector(self):
         # igraphmodule_PyObject_to_vector_bool_t()
@@ -263,10 +297,20 @@ class ExceptionPropagationTests(unittest.TestCase):
         self.assertPropagates(
             Graph.Lattice, [3, 3], circular=FailingLenList([True, True])
         )
+        self.assertPropagates(Graph.Lattice, [3, 3], circular=RaisingIterable())
 
     def testEdgeList(self):
         # igraphmodule_PyObject_to_edgelist()
         self.assertPropagates(Graph, 3, failing_generator((0, 1)))
+        # __len__() of an edge
+        self.assertPropagates(Graph, 3, [(1, 2), FailingLenList([0, 1])])
+
+    def testVertexAndEdgeSequences(self):
+        # igraphmodule_PyObject_to_vid_list() and igraphmodule_PyObject_to_es_t()
+        g = Graph.Ring(4)
+        self.assertPropagates(g.neighborhood, RaisingIterable())
+        self.assertPropagates(g.delete_edges, RaisingIterable())
+        self.assertEqual(4, g.ecount())
 
     def testIntVectorList(self):
         # igraphmodule_PyObject_to_vector_int_list_t()
