@@ -37,6 +37,8 @@
 
 - `Graph.Establishment()` truncated the vertex type distribution to integers.
 
+- `Graph.Formula()` now interprets `-+` as `->` and `+-+` as `<->` (#919).
+
 - `Graph.layout_umap()` and `umap_compute_weights()` truncated distances and
   weights to integers. Thanks to Demetrios Chiuratto Agourakis @agourakis82
   for fixing this in PR #910!
@@ -51,8 +53,6 @@
 
 - `Graph.assortativity_nominal()` raised a `SystemError` whenever the `weights`
   argument was given, because the argument was not parsed.
-
-- `Graph.Formula()` now interprets `-+` as `->` and `+-+` as `<->` (#919).
 
 - Attribute combination (e.g. in `Graph.simplify()` or
   `Graph.contract_vertices()`) no longer fails with an internal error when an
