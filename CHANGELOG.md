@@ -38,6 +38,11 @@
   `gamma_minus`, the name used in the C core. The old name still works as a
   keyword argument, but it is deprecated.
 
+- `Graph.layout_lgl()` has new defaults for `maxdelta` (`2 * sqrt(area / n)`
+  instead of `n`) and `cellsize` (`1.5 * sqrt(area / n)` instead of the fourth
+  root of `area`), where `n` is the number of vertices. They produce much less
+  tangled layouts with fewer edge crossings.
+
 ### Fixed
 
 - Functions that read or write files did not release all resources associated
@@ -118,6 +123,9 @@
 
 - Fixed memory corruption in the iterators returned by `Graph.bfsiter()` and
   `Graph.dfsiter()` when vertices were added to the graph during iteration.
+
+- `Graph.layout_lgl()` raised an error for `maxdelta=-1`, which was documented as
+  the default value.
 
 ### Removed
 
