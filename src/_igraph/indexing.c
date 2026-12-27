@@ -383,7 +383,11 @@ static int igraphmodule_i_Graph_adjmatrix_set_index_row(igraph_t* graph,
       } else {
         v1 = v;
       }
-      igraph_get_eid(graph, &eid, v1, v2, /* directed = */1, /* error = */0);
+      if (igraph_get_eid(graph, &eid, v1, v2, IGRAPH_DIRECTED, /* error = */ false)) {
+        igraphmodule_handle_igraph_error();
+        ok = false;
+        break;
+      }
 
       if (deleting) {
         /* Deleting edges if eid != -1 */

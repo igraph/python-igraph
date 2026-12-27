@@ -116,6 +116,10 @@ class GraphAdjacencyMatrixLikeIndexingTests(unittest.TestCase):
         self.checkInvalidVertexAssignment([1, 2, 3, 4, 5])
         self.checkInvalidVertexAssignment([0] * 5)
 
+    def testRowAssignmentScalarInvalidVertex(self):
+        self.checkInvalidVertexAssignment(7)
+        self.checkInvalidVertexAssignment(0)
+
 
 def suite():
     adjacency_suite = unittest.defaultTestLoader.loadTestsFromTestCase(
