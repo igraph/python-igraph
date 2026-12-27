@@ -27,6 +27,8 @@
 #include "pyhelpers.h"
 #include "vertexobject.h"
 
+#include <string.h>
+
 /**
  * \ingroup python_interface
  * \defgroup python_interface_bfsiter BFS iterator object
@@ -82,6 +84,7 @@ PyObject* igraphmodule_BFSIter_new(igraphmodule_GraphObject *g, PyObject *root, 
     Py_DECREF(self);
     return NULL;
   }
+  self->visited_size = no_of_nodes;
 
   if (igraph_dqueue_int_init(&self->queue, 100) ||
       igraph_vector_int_init(&self->neis, 0) ||
@@ -154,12 +157,39 @@ static PyObject* igraphmodule_BFSIter_iter(igraphmodule_BFSIterObject* self) {
   return (PyObject*)self;
 }
 
+/**
+ * \ingroup python_interface_bfsiter
+ * \brief Extends the array of visited flags if vertices were added to the graph
+ *        since the last step of the iteration
+ * \return 0 if everything was OK, 1 otherwise (with an exception set)
+ */
+static int igraphmodule_i_BFSIter_extend_visited(igraphmodule_BFSIterObject* self) {
+  igraph_int_t no_of_nodes = igraph_vcount(self->graph);
+
+  if (no_of_nodes > self->visited_size) {
+    char* visited = (char*)realloc(self->visited, no_of_nodes);
+    if (visited == NULL) {
+      PyErr_NoMemory();
+      return 1;
+    }
+    memset(visited + self->visited_size, 0, no_of_nodes - self->visited_size);
+    self->visited = visited;
+    self->visited_size = no_of_nodes;
+  }
+
+  return 0;
+}
+
 static PyObject* igraphmodule_BFSIter_iternext(igraphmodule_BFSIterObject* self) {
   if (!igraph_dqueue_int_empty(&self->queue)) {
     igraph_int_t vid = igraph_dqueue_int_pop(&self->queue);
     igraph_int_t dist = igraph_dqueue_int_pop(&self->queue);
     igraph_int_t parent = igraph_dqueue_int_pop(&self->queue);
     igraph_int_t i, n;
+
+    if (igraphmodule_i_BFSIter_extend_visited(self)) {
+      return NULL;
+    }
 
     if (igraph_neighbors(self->graph, &self->neis, vid, self->mode, IGRAPH_NO_LOOPS, IGRAPH_NO_MULTIPLE)) {
       igraphmodule_handle_igraph_error();

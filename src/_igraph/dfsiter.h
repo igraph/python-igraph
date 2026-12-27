@@ -38,6 +38,7 @@ typedef struct {
   igraph_vector_int_t neis;
   igraph_t *graph;
   char *visited;
+  igraph_int_t visited_size;
   igraph_neimode_t mode;
   igraph_bool_t advanced;
 } igraphmodule_DFSIterObject;

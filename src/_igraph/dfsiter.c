@@ -27,6 +27,8 @@
 #include "pyhelpers.h"
 #include "vertexobject.h"
 
+#include <string.h>
+
 /**
  * \ingroup python_interface
  * \defgroup python_interface_dfsiter DFS iterator object
@@ -82,6 +84,7 @@ PyObject* igraphmodule_DFSIter_new(igraphmodule_GraphObject *g, PyObject *root, 
     Py_DECREF(self);
     return NULL;
   }
+  self->visited_size = no_of_nodes;
 
   if (igraph_stack_int_init(&self->stack, 100) ||
       igraph_vector_int_init(&self->neis, 0) ||
@@ -152,6 +155,29 @@ static PyObject* igraphmodule_DFSIter_iter(igraphmodule_DFSIterObject* self) {
   return (PyObject*)self;
 }
 
+/**
+ * \ingroup python_interface_dfsiter
+ * \brief Extends the array of visited flags if vertices were added to the graph
+ *        since the last step of the iteration
+ * \return 0 if everything was OK, 1 otherwise (with an exception set)
+ */
+static int igraphmodule_i_DFSIter_extend_visited(igraphmodule_DFSIterObject* self) {
+  igraph_int_t no_of_nodes = igraph_vcount(self->graph);
+
+  if (no_of_nodes > self->visited_size) {
+    char* visited = (char*)realloc(self->visited, no_of_nodes);
+    if (visited == NULL) {
+      PyErr_NoMemory();
+      return 1;
+    }
+    memset(visited + self->visited_size, 0, no_of_nodes - self->visited_size);
+    self->visited = visited;
+    self->visited_size = no_of_nodes;
+  }
+
+  return 0;
+}
+
 static PyObject* igraphmodule_DFSIter_iternext(igraphmodule_DFSIterObject* self) {
   /* the design is to return the top of the stack and then proceed until
    * we have found an unvisited neighbor and push that on top */
@@ -160,6 +186,10 @@ static PyObject* igraphmodule_DFSIter_iternext(igraphmodule_DFSIterObject* self)
 
   /* nothing on the stack, end of iterator */
   if (igraph_stack_int_empty(&self->stack)) {
+    return NULL;
+  }
+
+  if (igraphmodule_i_DFSIter_extend_visited(self)) {
     return NULL;
   }
 

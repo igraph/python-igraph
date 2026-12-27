@@ -79,6 +79,19 @@ class IteratorTests(unittest.TestCase):
         self.assertEqual([v.index for v in g.bfsiter(g.vs[2])], [2, 1, 3, 0])
         self.assertEqual([v.index for v in g.dfsiter(g.vs[2])], [2, 1, 0, 3])
 
+    def testVerticesAddedDuringIteration(self):
+        for name, expected in (
+            ("bfsiter", [0, 1, 2, 99999, 50000]),
+            ("dfsiter", [0, 1, 2, 50000, 99999]),
+        ):
+            g = Graph.Ring(3)
+            it = getattr(g, name)(0)
+            result = [next(it).index]
+            g.add_vertices(100000)
+            g.add_edges([(1, 99999), (2, 50000)])
+            result.extend(v.index for v in it)
+            self.assertEqual(result, expected)
+
 
 def suite():
     iterator_suite = unittest.defaultTestLoader.loadTestsFromTestCase(IteratorTests)
