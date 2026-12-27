@@ -46,55 +46,50 @@ PyObject* igraphmodule_DFSIter_new(igraphmodule_GraphObject *g, PyObject *root, 
   igraphmodule_DFSIterObject* self;
   igraph_int_t no_of_nodes, r;
 
-  self = (igraphmodule_DFSIterObject*) PyType_GenericNew(igraphmodule_DFSIterType, 0, 0);
+  if (PyLong_Check(root)) {
+    if (igraphmodule_PyObject_to_integer_t(root, &r)) {
+      return NULL;
+    }
+  } else if (igraphmodule_Vertex_Check(root)) {
+    r = igraphmodule_Vertex_get_index_igraph_integer((igraphmodule_VertexObject*)root);
+  } else {
+    PyErr_SetString(PyExc_TypeError, "Root must be an integer vertex index or an igraph.Vertex object.");
+    return NULL;
+  }
+
+  no_of_nodes = igraph_vcount(&g->g);
+  if (r < 0 || r >= no_of_nodes) {
+    PyErr_Format(PyExc_ValueError, "Root vertex %" IGRAPH_PRId " is not in the graph.", r);
+    return NULL;
+  }
+
+  /* The new object is filled with zeros, and it is safe to destroy zeroed igraph
+   * containers, so it can be released with Py_DECREF() at any point from here */
+  self = (igraphmodule_DFSIterObject*) PyType_GenericNew(igraphmodule_DFSIterType, NULL, NULL);
   if (!self) {
     return NULL;
   }
+
+  RC_ALLOC("DFSIter", self);
 
   Py_INCREF((PyObject*)g);
   self->gref = g;
   self->graph = &g->g;
 
-  if (!PyLong_Check(root) && !igraphmodule_Vertex_Check(root)) {
-    PyErr_SetString(PyExc_TypeError, "root must be integer or igraph.Vertex");
-    return NULL;
-  }
-
-  no_of_nodes = igraph_vcount(&g->g);
   self->visited = (char*)calloc(no_of_nodes, sizeof(char));
-  if (self->visited == 0) {
-    PyErr_SetString(PyExc_MemoryError, "out of memory");
+  if (self->visited == NULL) {
+    PyErr_NoMemory();
+    Py_DECREF(self);
     return NULL;
   }
 
-  if (igraph_stack_int_init(&self->stack, 100)) {
-    PyErr_SetString(PyExc_MemoryError, "out of memory");
-    return NULL;
-  }
-
-  if (igraph_vector_int_init(&self->neis, 0)) {
-    PyErr_SetString(PyExc_MemoryError, "out of memory");
-    igraph_stack_int_destroy(&self->stack);
-    return NULL;
-  }
-
-  if (PyLong_Check(root)) {
-    if (igraphmodule_PyObject_to_integer_t(root, &r)) {
-      igraph_stack_int_destroy(&self->stack);
-      igraph_vector_int_destroy(&self->neis);
-      return NULL;
-    }
-  } else {
-    r = ((igraphmodule_VertexObject*)root)->idx;
-  }
-
-  /* push the root onto the stack */
-  if (igraph_stack_int_push(&self->stack, r) ||
+  if (igraph_stack_int_init(&self->stack, 100) ||
+      igraph_vector_int_init(&self->neis, 0) ||
+      igraph_stack_int_push(&self->stack, r) ||
       igraph_stack_int_push(&self->stack, 0) ||
       igraph_stack_int_push(&self->stack, -1)) {
-    igraph_stack_int_destroy(&self->stack);
-    igraph_vector_int_destroy(&self->neis);
-    PyErr_SetString(PyExc_MemoryError, "out of memory");
+    igraphmodule_handle_igraph_error();
+    Py_DECREF(self);
     return NULL;
   }
   self->visited[r] = 1;
@@ -105,8 +100,6 @@ PyObject* igraphmodule_DFSIter_new(igraphmodule_GraphObject *g, PyObject *root, 
 
   self->mode = mode;
   self->advanced = advanced;
-
-  RC_ALLOC("DFSIter", self);
 
   return (PyObject*)self;
 }
@@ -139,7 +132,7 @@ static int igraphmodule_DFSIter_clear(igraphmodule_DFSIterObject *self) {
   igraph_vector_int_destroy(&self->neis);
 
   free(self->visited);
-  self->visited = 0;
+  self->visited = NULL;
 
   return 0;
 }
@@ -192,7 +185,7 @@ static PyObject* igraphmodule_DFSIter_iternext(igraphmodule_DFSIterObject* self)
     /* the values above are returned at at this stage. However, we must
      * prepare for the next iteration by putting the next unvisited
      * neighbor onto the stack */
-    if (igraph_neighbors(self->graph, &self->neis, vid, self->mode, /* loops = */ 0, /* multiple = */ 0)) {
+    if (igraph_neighbors(self->graph, &self->neis, vid, self->mode, IGRAPH_NO_LOOPS, IGRAPH_NO_MULTIPLE)) {
       igraphmodule_handle_igraph_error();
       return NULL;
     }
@@ -202,7 +195,7 @@ static PyObject* igraphmodule_DFSIter_iternext(igraphmodule_DFSIterObject* self)
       igraph_int_t neighbor = VECTOR(self->neis)[i];
       /* new neighbor, push the next item onto the stack */
       if (self->visited[neighbor] == 0) {
-        any = 1;
+        any = true;
         self->visited[neighbor]=1;
         if (igraph_stack_int_push(&self->stack, neighbor) ||
             igraph_stack_int_push(&self->stack, dist+1) ||
@@ -230,8 +223,10 @@ static PyObject* igraphmodule_DFSIter_iternext(igraphmodule_DFSIterObject* self)
       return NULL;
     if (parent_out >= 0) {
       parentobj = igraphmodule_Vertex_New(self->gref, parent_out);
-      if (!parentobj)
-          return NULL;
+      if (!parentobj) {
+        Py_DECREF(vertexobj);
+        return NULL;
+      }
     } else {
       Py_INCREF(Py_None);
       parentobj = Py_None;
@@ -267,5 +262,5 @@ int igraphmodule_DFSIter_register_type() {
   };
 
   igraphmodule_DFSIterType = (PyTypeObject*) PyType_FromSpec(&spec);
-  return igraphmodule_DFSIterType == 0;
+  return igraphmodule_DFSIterType == NULL;
 }

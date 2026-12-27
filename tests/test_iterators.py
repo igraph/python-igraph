@@ -58,6 +58,27 @@ class IteratorTests(unittest.TestCase):
             ],
         )
 
+    def testInvalidRoot(self):
+        g = Graph.Ring(3)
+        other = Graph.Ring(10)
+        for method in (g.bfsiter, g.dfsiter):
+            for root in (-1, 3, 10**7, other.vs[5]):
+                with self.assertRaisesRegex(ValueError, "not in the graph"):
+                    method(root)
+            for root in (None, "0", 1.0):
+                with self.assertRaises(TypeError):
+                    method(root)
+            with self.assertRaises(OverflowError):
+                method(2**100)
+        for method in (Graph().bfsiter, Graph().dfsiter):
+            with self.assertRaises(ValueError):
+                method(0)
+
+    def testVertexAsRoot(self):
+        g = Graph.Ring(4)
+        self.assertEqual([v.index for v in g.bfsiter(g.vs[2])], [2, 1, 3, 0])
+        self.assertEqual([v.index for v in g.dfsiter(g.vs[2])], [2, 1, 0, 3])
+
 
 def suite():
     iterator_suite = unittest.defaultTestLoader.loadTestsFromTestCase(IteratorTests)
