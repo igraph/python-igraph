@@ -80,6 +80,11 @@ class RandomWalkTests(unittest.TestCase):
         self.assertRaises(TypeError, g.random_walk, steps=3)
         self.assertRaises(TypeError, g.random_walk, mode="all")
 
+    def testRandomWalkMissingSteps(self):
+        g = Graph.Ring(5)
+        self.assertRaises(TypeError, g.random_walk, 0)
+        self.assertRaises(TypeError, g.random_walk, start=0, mode="all")
+
     def testRandomWalkUndirectedVertices(self):
         g = Graph.GRG(100, 0.2)
         for _i in range(10):

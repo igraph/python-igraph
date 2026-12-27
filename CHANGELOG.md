@@ -31,6 +31,9 @@
   numeric arguments now raise `KeyError` in all functions, not
   `InternalError`.
 
+- The `steps` argument of `Graph.random_walk()` is now required, as documented.
+  Previously, it silently defaulted to 10 when omitted.
+
 ### Fixed
 
 - `Graph.Chung_Lu()` truncated vertex weights to integers.
