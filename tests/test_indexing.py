@@ -103,6 +103,19 @@ class GraphAdjacencyMatrixLikeIndexingTests(unittest.TestCase):
             g.es["weight"] = [5, 6]
         self.assertRaises(InternalError, Graph().__getitem__, (0, 0))
 
+    def checkInvalidVertexAssignment(self, value):
+        g = Graph.Ring(5)
+        g.es["weight"] = [10, 11, 12, 13, 14]
+        edges = g.get_edgelist()
+        for index in ((99, slice(None)), (slice(None), 99)):
+            self.assertRaises(InternalError, g.__setitem__, index, value)
+            self.assertEqual(g.get_edgelist(), edges)
+            self.assertEqual(g.es["weight"], [10, 11, 12, 13, 14])
+
+    def testRowAssignmentIterableInvalidVertex(self):
+        self.checkInvalidVertexAssignment([1, 2, 3, 4, 5])
+        self.checkInvalidVertexAssignment([0] * 5)
+
 
 def suite():
     adjacency_suite = unittest.defaultTestLoader.loadTestsFromTestCase(
