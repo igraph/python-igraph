@@ -52,11 +52,11 @@
 - `Graph.assortativity_nominal()` raised a `SystemError` whenever the `weights`
   argument was given, because the argument was not parsed.
 
+- `Graph.Formula()` now interprets `-+` as `->` and `+-+` as `<->` (#919).
+
 - Attribute combination (e.g. in `Graph.simplify()` or
   `Graph.contract_vertices()`) no longer fails with an internal error when an
   attribute name contains non-ASCII characters.
-
-- `Graph.Formula()` now interprets `-+` as `->` and `+-+` as `<->` (#919).
 
 ### Removed
 
