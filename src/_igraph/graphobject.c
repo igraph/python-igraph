@@ -14087,7 +14087,7 @@ PyObject *igraphmodule_Graph_random_walk(igraphmodule_GraphObject * self,
   static char *kwlist[] = { "start", "steps", "mode", "stuck", "weights", "return_type", NULL };
   PyObject *start_o, *mode_o = Py_None, *stuck_o = Py_None, *weights_o = Py_None, *return_type_o = Py_None;
   igraph_int_t start;
-  Py_ssize_t steps = 10;
+  Py_ssize_t steps;
   igraph_neimode_t mode = IGRAPH_OUT;
   igraph_random_walk_stuck_t stuck = IGRAPH_RANDOM_WALK_STUCK_RETURN;
   igraph_vector_t *weights = NULL;
@@ -14101,7 +14101,7 @@ PyObject *igraphmodule_Graph_random_walk(igraphmodule_GraphObject * self,
         {NULL, 0}
     };
 
-  if (!PyArg_ParseTupleAndKeywords(args, kwds, "O|nOOOO", kwlist, &start_o,
+  if (!PyArg_ParseTupleAndKeywords(args, kwds, "On|OOOO", kwlist, &start_o,
         &steps, &mode_o, &stuck_o, &weights_o, &return_type_o))
     return NULL;
 
