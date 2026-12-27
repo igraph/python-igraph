@@ -731,6 +731,43 @@ class CohesiveBlocksTests(unittest.TestCase):
             sorted((p, i) for i, p in enumerate(cbs.parents()) if p is not None),
         )
 
+    def testCohesiveBlocksCycleWithPendants(self):
+        # The cycle was not found before igraph 1.1
+        g = Graph([(0, 1), (1, 2), (2, 3), (3, 0), (0, 4), (2, 5)])
+
+        cbs = g.cohesive_blocks()
+        self.genericTests(cbs)
+
+        everything = list(range(6))
+        self.assertBlocksEqual(
+            cbs, [(everything, 1, None), ([0, 1, 2, 3], 2, everything)]
+        )
+        self.assertEqual(cbs.max_cohesions(), [2, 2, 2, 2, 1, 1])
+
+    def testCohesiveBlocksZachary(self):
+        # Some blocks were missing and others were not maximal before igraph 1.1.
+        # The expected blocks agree with k_components() in NetworkX.
+        g = Graph.Famous("zachary")
+
+        cbs = g.cohesive_blocks()
+        self.genericTests(cbs)
+
+        everything = list(range(34))
+        small = [0, 4, 5, 6, 10, 16]
+        large = [i for i in everything if i not in (4, 5, 6, 10, 11, 16)]
+        core = [0, 1, 2, 3, 7, 8, 13, 19, 23, 24, 25, 27, 28, 29, 30, 31, 32, 33]
+        self.assertBlocksEqual(
+            cbs,
+            [
+                (everything, 1, None),
+                (large, 2, everything),
+                (small, 2, everything),
+                (core, 3, large),
+                ([0, 4, 5, 6, 10], 3, small),
+                ([0, 1, 2, 3, 7, 8, 13, 30, 32, 33], 4, core),
+            ],
+        )
+
     def testCohesiveBlockingErrors(self):
         g = Graph.GRG(100, 0.2)
         g.to_directed()
