@@ -50,7 +50,10 @@ def _convert_loops_argument(loops, mode):
     """Converts the C{loops} argument to one of C{"ignore"}, C{"once"} or
     C{"twice"}, the same way as the C glue code of C{Weighted_Adjacency()}
     does, and applies the rule of the C core that C{"twice"} is treated as
-    C{"once"} in the C{"directed"}, C{"upper"} and C{"lower"} modes.
+    C{"once"} in the C{"directed"}, C{"plus"}, C{"upper"} and C{"lower"}
+    modes. In C{"plus"} mode, the graph is built from M{A + A^T}, whose
+    diagonal, M{2 A(i,i)}, counts each loop twice, so C{"twice"} gives
+    M{A(i,i)} loops, the same as C{"once"}.
     """
     if loops is None or loops is True:
         loops = "once"
@@ -67,7 +70,7 @@ def _convert_loops_argument(loops, mode):
             f"Invalid value for loops: {loops!r}. Use 'ignore', 'once' or 'twice'."
         )
 
-    if loops == "twice" and mode in ("directed", "upper", "lower"):
+    if loops == "twice" and mode in ("directed", "plus", "upper", "lower"):
         loops = "once"
 
     return loops

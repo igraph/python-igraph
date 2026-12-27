@@ -14686,6 +14686,9 @@ struct PyMethodDef igraphmodule_Graph_methods[] = {
    "  - C{\"twice\"} - treat the diagonal entries as I{twice} the number\n"
    "    of loop edges; odd diagonal entries raise an error. Treated as\n"
    "    C{\"once\"} in the C{\"directed\"}, C{\"upper\"} and C{\"lower\"} modes.\n"
+   "    In C{\"plus\"} mode, the graph is built from M{A + A^T}, whose diagonal\n"
+   "    M{2 A(i,i)} counts each loop twice, so both C{\"once\"} and\n"
+   "    C{\"twice\"} give M{A(i,i)} loops at vertex M{i}.\n"
    },
 
   /* interface to igraph_asymmetric_preference_game */
@@ -15490,7 +15493,9 @@ struct PyMethodDef igraphmodule_Graph_methods[] = {
    "    corresponding loop edge. When C{\"twice\"}, the diagonal is assumed to\n"
    "    contain I{twice} the weight of the corresponding loop edge. C{\"twice\"}\n"
    "    is treated as C{\"once\"} in the C{\"directed\"}, C{\"upper\"} and\n"
-   "    C{\"lower\"} modes.\n"
+   "    C{\"lower\"} modes. In C{\"plus\"} mode, the graph is built from\n"
+   "    M{A + A^T}, whose diagonal M{2 A(i,i)} counts each loop twice, so\n"
+   "    both C{\"once\"} and C{\"twice\"} give a loop of weight M{A(i,i)}.\n"
    "@return: a pair consisting of the graph itself and its edge weight vector\n"
   },
 

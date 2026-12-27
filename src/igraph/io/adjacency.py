@@ -51,8 +51,9 @@ def _construct_graph_from_adjacency(cls, matrix, mode="directed", loops="once"):
         to contain I{twice} the multiplicity of the corresponding loop edge,
         and odd diagonal elements raise an error. C{"twice"} is treated as
         C{"once"} in the C{"directed"}, C{"upper"} and C{"lower"} modes. In
-        all undirected modes, including C{"plus"}, the number of loops at
-        vertex M{i} is computed from M{A(i,i)} alone.
+        C{"plus"} mode, the graph is built from M{A + A^T}, whose diagonal
+        M{2 A(i,i)} counts each loop twice, so both C{"once"} and C{"twice"}
+        give M{A(i,i)} loops at vertex M{i}.
     """
     # Deferred import to avoid cycles
     from igraph import Graph
@@ -128,8 +129,9 @@ def _construct_graph_from_weighted_adjacency(
         corresponding loop edge. When C{"twice"}, the diagonal is assumed to
         contain I{twice} the weight of the corresponding loop edge.
         C{"twice"} is treated as C{"once"} in the C{"directed"}, C{"upper"}
-        and C{"lower"} modes. In all undirected modes, including C{"plus"},
-        the weight of the loop at vertex M{i} is computed from M{A(i,i)} alone.
+        and C{"lower"} modes. In C{"plus"} mode, the graph is built from
+        M{A + A^T}, whose diagonal M{2 A(i,i)} counts each loop twice, so both
+        C{"once"} and C{"twice"} give a loop of weight M{A(i,i)} at vertex M{i}.
     """
     # Deferred import to avoid cycles
     from igraph import Graph

@@ -91,8 +91,8 @@
   `Graph.Adjacency()` (#771); explicitly stored zeros gave zero-weight edges;
   negative weights were replaced by zero with `mode="max"`; negative edge
   counts were silently ignored; and `loops="twice"` halved the diagonal also
-  in the `"directed"`, `"upper"` and `"lower"` modes, and truncated it for
-  integer matrices. Edge weights are now Python floats instead of NumPy
+  in the `"directed"`, `"plus"`, `"upper"` and `"lower"` modes, and truncated
+  it for integer matrices. Edge weights are now Python floats instead of NumPy
   scalars. The order of the edges created from a sparse matrix may differ from
   earlier versions.
 

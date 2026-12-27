@@ -987,6 +987,26 @@ class GeneratorTests(unittest.TestCase):
     @unittest.skipIf(
         (sparse is None) or (np is None), "test case depends on NumPy/SciPy"
     )
+    def testSparseAdjacencyPlusLoopsTwice(self):
+        # In "plus" mode the graph is built from A + A^T, whose diagonal
+        # 2 A(i,i) counts each loop twice, so loops="twice" gives A(i,i) loops
+        # and odd diagonal entries are allowed, as in the C core.
+        mat = np.array([[3, 1], [0, 2]])
+        for m in (mat, sparse.csr_matrix(mat)):
+            g = Graph.Adjacency(m, mode="plus", loops="twice")
+            self.assertListEqual(
+                sorted(g.get_edgelist()),
+                [(0, 0), (0, 0), (0, 0), (0, 1), (1, 1), (1, 1)],
+            )
+            g = Graph.Weighted_Adjacency(m, mode="plus", loops="twice")
+            self.assertListEqual(
+                sorted(zip(g.get_edgelist(), g.es["weight"])),
+                [((0, 0), 3.0), ((0, 1), 1.0), ((1, 1), 2.0)],
+            )
+
+    @unittest.skipIf(
+        (sparse is None) or (np is None), "test case depends on NumPy/SciPy"
+    )
     def testSparseAdjacencyErrors(self):
         # Non-symmetric matrix in undirected mode (issue #782)
         mat = sparse.csr_matrix([[0, 1], [0, 0]])
