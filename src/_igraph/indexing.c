@@ -36,10 +36,13 @@ static PyObject* igraphmodule_i_Graph_adjmatrix_indexing_get_value_for_vertex_pa
   PyObject* result;
 
   /* Retrieving a single edge */
-  igraph_get_eid(graph, &eid, from, to, /* directed = */1, /* error = */0);
+  if (igraph_get_eid(graph, &eid, from, to, IGRAPH_DIRECTED, /* error = */ false)) {
+    igraphmodule_handle_igraph_error();
+    return NULL;
+  }
   if (eid >= 0) {
     /* Edge found, get the value of the attribute */
-    if (values == 0) {
+    if (values == NULL) {
       return PyLong_FromLong(1L);
     } else {
       result = PyList_GetItem(values, eid);

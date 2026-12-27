@@ -1,6 +1,6 @@
 # vim:ts=4 sw=4 sts=4:
 import unittest
-from igraph import Graph
+from igraph import Graph, InternalError
 
 
 class GraphAdjacencyMatrixLikeIndexingTests(unittest.TestCase):
@@ -94,6 +94,14 @@ class GraphAdjacencyMatrixLikeIndexingTests(unittest.TestCase):
                 self.assertEqual([(1, 2)], g.get_edgelist())
                 if weighted:
                     self.assertEqual([3], g.es["weight"])
+
+    def testSingleEdgeRetrievalInvalidVertex(self):
+        g = Graph([(0, 1), (1, 2)])
+        for _ in range(2):
+            self.assertRaises(InternalError, g.__getitem__, (0, 99))
+            self.assertRaises(InternalError, g.__getitem__, (99, 0))
+            g.es["weight"] = [5, 6]
+        self.assertRaises(InternalError, Graph().__getitem__, (0, 0))
 
 
 def suite():
