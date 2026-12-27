@@ -651,6 +651,25 @@ class CohesiveBlocksTests(unittest.TestCase):
             all(cbs.max_cohesion(i) == c for i, c in enumerate(cbs.max_cohesions()))
         )
 
+        # The first block is the entire graph, and each block comes after its
+        # parent. The order is otherwise unspecified.
+        self.assertEqual(sorted(cbs[0]), list(range(cbs.graph.vcount())))
+        self.assertIsNone(cbs.parent(0))
+        self.assertTrue(all(cbs.parent(i) < i for i in range(1, len(cbs))))
+
+    def assertBlocksEqual(self, cbs, expected):
+        """Checks the blocks independently of their order.
+
+        `expected` lists the vertices, the cohesion and the vertices of the
+        parent (`None` for the entire graph) for each block.
+        """
+        observed = [
+            (sorted(block), cohesion, None if parent is None else sorted(cbs[parent]))
+            for block, cohesion, parent in zip(cbs, cbs.cohesions(), cbs.parents())
+        ]
+        # No two blocks have the same vertices, so parents are never compared
+        self.assertEqual(sorted(observed), sorted(expected))
+
     def testCohesiveBlocks1(self):
         # Taken from the igraph R manual
         g = Graph.Full(4) + Graph(2) + [(3, 4), (4, 5), (4, 2)]
@@ -659,22 +678,23 @@ class CohesiveBlocksTests(unittest.TestCase):
 
         cbs = g.cohesive_blocks()
         self.genericTests(cbs)
-        self.assertEqual(
-            sorted(cbs),
+        everything = list(range(18))
+        left = [0, 1, 2, 3, 4, 6, 7, 8, 9, 10]
+        right = list(range(12, 17))
+        self.assertBlocksEqual(
+            cbs,
             [
-                list(range(0, 5)),
-                list(range(18)),
-                [0, 1, 2, 3, 4, 6, 7, 8, 9, 10],
-                list(range(6, 10)),
-                list(range(12, 16)),
-                list(range(12, 17)),
+                (everything, 1, None),
+                (left, 2, everything),
+                (right, 2, everything),
+                (list(range(0, 5)), 4, left),
+                (list(range(6, 10)), 3, left),
+                (list(range(12, 16)), 3, right),
             ],
         )
-        self.assertEqual(cbs.cohesions(), [1, 2, 2, 4, 3, 3])
         self.assertEqual(
             cbs.max_cohesions(), [4, 4, 4, 4, 4, 1, 3, 3, 3, 3, 2, 1, 3, 3, 3, 3, 2, 1]
         )
-        self.assertEqual(cbs.parents(), [None, 0, 0, 1, 2, 1])
 
     def testCohesiveBlocks2(self):
         # Taken from the Moody-White paper
@@ -689,21 +709,26 @@ class CohesiveBlocksTests(unittest.TestCase):
         cbs = g.cohesive_blocks()
         self.genericTests(cbs)
 
-        expected_blocks = [
-            list(range(7)),
-            list(range(23)),
-            list(range(7)) + list(range(16, 23)),
-            list(range(6, 16)),
-            [6, 7, 10, 13],
-        ]
-        observed_blocks = sorted(
-            sorted(int(x) - 1 for x in g.vs[bl]["name"]) for bl in cbs
+        # Vertex IDs do not follow the numbering used in the paper
+        def ids(numbers):
+            return sorted(g.vs.find(name=str(i + 1)).index for i in numbers)
+
+        everything = ids(range(23))
+        left = ids(list(range(7)) + list(range(16, 23)))
+        right = ids(range(6, 16))
+        self.assertBlocksEqual(
+            cbs,
+            [
+                (everything, 1, None),
+                (left, 2, everything),
+                (right, 2, everything),
+                (ids(range(7)), 5, left),
+                (ids([6, 7, 10, 13]), 3, right),
+            ],
         )
-        self.assertEqual(expected_blocks, observed_blocks)
-        self.assertTrue(cbs.cohesions() == [1, 2, 2, 5, 3])
-        self.assertTrue(cbs.parents() == [None, 0, 0, 1, 2])
-        self.assertTrue(
-            sorted(cbs.hierarchy().get_edgelist()) == [(0, 1), (0, 2), (1, 3), (2, 4)]
+        self.assertEqual(
+            sorted(cbs.hierarchy().get_edgelist()),
+            sorted((p, i) for i, p in enumerate(cbs.parents()) if p is not None),
         )
 
     def testCohesiveBlockingErrors(self):
