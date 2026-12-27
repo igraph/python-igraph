@@ -1209,10 +1209,16 @@ int igraphmodule_PyObject_to_vector_t(PyObject *list, igraph_vector_t *v, igraph
       return 1;
     }
   } else {
-    /* list is not iterable; maybe it's a single number? */
+    /* list is not iterable; maybe it's a single number? Propagate any
+     * exception other than the TypeError raised for non-iterable objects,
+     * e.g. one raised by __iter__() itself */
+    if (!PyErr_ExceptionMatches(PyExc_TypeError)) {
+      igraph_vector_destroy(v);
+      return 1;
+    }
     PyErr_Clear();
     if (igraphmodule_PyObject_to_integer_t(list, &number)) {
-      PyErr_SetString(PyExc_TypeError, "sequence or iterable expected");
+      PyErr_SetString(PyExc_TypeError, "Sequence or iterable expected.");
       igraph_vector_destroy(v);
       return 1;
     } else {
@@ -1317,10 +1323,16 @@ int igraphmodule_PyObject_float_to_vector_t(PyObject *list, igraph_vector_t *v) 
       return 1;
     }
   } else {
-    /* list is not iterable; maybe it's a single number? */
+    /* list is not iterable; maybe it's a single number? Propagate any
+     * exception other than the TypeError raised for non-iterable objects,
+     * e.g. one raised by __iter__() itself */
+    if (!PyErr_ExceptionMatches(PyExc_TypeError)) {
+      igraph_vector_destroy(v);
+      return 1;
+    }
     PyErr_Clear();
     if (igraphmodule_PyObject_to_real_t(list, &number)) {
-      PyErr_SetString(PyExc_TypeError, "sequence or iterable expected");
+      PyErr_SetString(PyExc_TypeError, "Sequence or iterable expected.");
       igraph_vector_destroy(v);
       return 1;
     } else {
@@ -1403,7 +1415,10 @@ int igraphmodule_PyObject_to_vector_int_t(PyObject *list, igraph_vector_int_t *v
         return 1;
       }
     } else {
-      PyErr_SetString(PyExc_TypeError, "sequence or iterable expected");
+      /* keep exceptions raised by __iter__() itself */
+      if (PyErr_ExceptionMatches(PyExc_TypeError)) {
+        PyErr_SetString(PyExc_TypeError, "Sequence or iterable expected.");
+      }
       return 1;
     }
 
@@ -1510,7 +1525,10 @@ int igraphmodule_PyObject_to_vector_bool_t(PyObject *list,
       }
       return 0;
     } else {
-      PyErr_SetString(PyExc_TypeError, "sequence or iterable expected");
+      /* keep exceptions raised by __iter__() itself */
+      if (PyErr_ExceptionMatches(PyExc_TypeError)) {
+        PyErr_SetString(PyExc_TypeError, "Sequence or iterable expected.");
+      }
       return 1;
     }
     return 0;
@@ -1981,10 +1999,14 @@ int igraphmodule_PyObject_to_edgelist(
     *list_is_owned = 1;
   }
 
-  while ((item = PyIter_Next(it)) != 0) {
+  while ((item = PyIter_Next(it)) != NULL) {
+    Py_ssize_t pair_size = PySequence_Check(item) ? PySequence_Size(item) : 0;
     ok = true;
-    if (!PySequence_Check(item) || PySequence_Size(item) != 2) {
-      PyErr_SetString(PyExc_TypeError, "iterable must return pairs of integers or strings");
+    if (pair_size < 0) {
+      /* __len__() raised an exception; propagate it */
+      ok = false;
+    } else if (pair_size != 2) {
+      PyErr_SetString(PyExc_TypeError, "Iterable must return pairs of integers or strings.");
       ok = false;
     } else {
       i1 = PySequence_GetItem(item, 0);
@@ -3679,7 +3701,10 @@ int igraphmodule_PyObject_to_vid_list(PyObject* o, igraph_vector_int_t* result, 
 
     iterator = PyObject_GetIter(o);
     if (iterator == NULL) {
-      PyErr_SetString(PyExc_TypeError, "conversion to vertex sequence failed");
+      /* keep exceptions raised by __iter__() itself */
+      if (PyErr_ExceptionMatches(PyExc_TypeError)) {
+        PyErr_SetString(PyExc_TypeError, "Conversion to vertex sequence failed.");
+      }
       return 1;
     }
 
@@ -3991,12 +4016,16 @@ int igraphmodule_PyObject_to_es_t(PyObject *o, igraph_es_t *es, igraph_t *graph,
     iterator = PyObject_GetIter(o);
 
     if (iterator == NULL) {
-      PyErr_SetString(PyExc_TypeError, "conversion to edge sequence failed");
+      /* keep exceptions raised by __iter__() itself */
+      if (PyErr_ExceptionMatches(PyExc_TypeError)) {
+        PyErr_SetString(PyExc_TypeError, "Conversion to edge sequence failed.");
+      }
       return 1;
     }
 
     if (igraph_vector_int_init(&vector, 0)) {
       igraphmodule_handle_igraph_error();
+      Py_DECREF(iterator);
       return 1;
     }
 
