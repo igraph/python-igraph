@@ -2,6 +2,13 @@
 name: Build and test
 
 on: [push, pull_request]
+
+# Cancel outdated runs when a newer commit is pushed to the same PR or branch.
+# Runs on main and on tags get a unique group so they are never cancelled.
+concurrency:
+  group: ${{ github.workflow }}-${{ (github.ref == 'refs/heads/main' || github.ref_type == 'tag') && github.run_id || github.ref }}
+  cancel-in-progress: true
+
 env:
   CIBW_ENABLE: pypy
   CIBW_ENVIRONMENT_PASS_LINUX: PYTEST_TIMEOUT PIP_PREFER_BINARY
