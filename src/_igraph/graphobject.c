@@ -14212,10 +14212,11 @@ PyObject *igraphmodule_Graph_random_walk(igraphmodule_GraphObject * self,
       rese = igraphmodule_vector_int_t_to_PyList(&edges);
       igraph_vector_int_destroy(&edges);
       if (rese == NULL) {
+        Py_DECREF(resv);
         return rese;
       }
 
-      return Py_BuildValue("{s:O,s:O}",
+      return Py_BuildValue("{s:N,s:N}",
           "vertices", resv,
           "edges", rese); /* steals references */
   }

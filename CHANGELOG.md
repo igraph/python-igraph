@@ -60,6 +60,8 @@
 - `Graph.random_walk()` crashed when called without the `start` argument. It now
   raises a `TypeError`, since `start` is a required argument.
 
+- Fixed a memory leak in `Graph.random_walk()` with `return_type="both"`.
+
 - Errors raised while converting a boolean argument to a boolean (e.g. when
   passing a NumPy array with more than one element) are now propagated
   correctly instead of being treated as `True` and left pending.
