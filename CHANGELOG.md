@@ -56,6 +56,8 @@
   `Graph.contract_vertices()`) no longer fails with an internal error when an
   attribute name contains non-ASCII characters.
 
+- `Graph.Formula()` now interprets `-+` as `->` and `+-+` as `<->` (#919).
+
 ### Removed
 
 - Removed the undocumented `warnings` argument of `Graph.topological_sorting()`.

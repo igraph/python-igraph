@@ -18,6 +18,15 @@ import token
 __all__ = ("construct_graph_from_formula",)
 
 
+def _get_arrowheads(tokens):
+    # tokenize may split an edge operator into several tokens. Treat a
+    # trailing "-+" as "->" and keep other "+" signs pointing left.
+    operator = "".join(tokens)
+    if operator.endswith("-+"):
+        operator = operator[:-1] + ">"
+    return ["<" in operator or "+" in operator, ">" in operator]
+
+
 def generate_edges(formula):
     """Parses an edge specification from the head of the given
     formula part and yields the following:
@@ -34,7 +43,7 @@ def generate_edges(formula):
 
     name_tokens = {token.NAME, token.NUMBER, token.STRING}
     edge_chars = "<>-+"
-    start_names, end_names, arrowheads = [], [], [False, False]
+    start_names, end_names, edge_tokens = [], [], []
     parsing_vertices = True
 
     # Tokenize the formula
@@ -48,9 +57,9 @@ def generate_edges(formula):
                 # Check the edge we currently have
                 if start_names and end_names:
                     # We have a whole edge
-                    yield start_names, end_names, arrowheads
+                    yield start_names, end_names, _get_arrowheads(edge_tokens)
                 start_names, end_names = end_names, []
-                arrowheads = [False, False]
+                edge_tokens.clear()
         else:
             if any(ch not in edge_chars for ch in tok):
                 parsing_vertices = True
@@ -80,21 +89,10 @@ def generate_edges(formula):
                 raise SyntaxError(msg)
         else:
             # We are parsing an edge operator
-            if "<" in tok:
-                if ">" in tok:
-                    arrowheads = [True, True]
-                else:
-                    arrowheads[0] = True
-            elif ">" in tok:
-                arrowheads[1] = True
-            elif "+" in tok:
-                if tok[0] == "+":
-                    arrowheads[0] = True
-                if len(tok) > 1 and tok[-1] == "+":
-                    arrowheads[1] = True
+            edge_tokens.append(tok)
 
     # The final edge
-    yield start_names, end_names, arrowheads
+    yield start_names, end_names, _get_arrowheads(edge_tokens)
 
 
 def construct_graph_from_formula(cls, formula=None, attr="name", simplify=True):
@@ -119,6 +117,9 @@ def construct_graph_from_formula(cls, formula=None, attr="name", simplify=True):
       - C{---->} is the opposite of C{<----}
       - C{<--->} creates a mutual directed edge pair between
         the two vertices
+
+    You can also use C{+} for either arrowhead. For example,
+    C{+-}, C{-+} and C{+-+} mean C{<-}, C{->} and C{<->}, respectively.
 
     If you only use the undirected edge operator (C{-----}),
     the graph will be undirected. Otherwise it will be directed.
@@ -177,6 +178,8 @@ def construct_graph_from_formula(cls, formula=None, attr="name", simplify=True):
       >>> g = Graph.Formula('"this is" +- "a silly" -+ "graph here"')
       >>> g.vs["name"]
       ['this is', 'a silly', 'graph here']
+      >>> g.get_edgelist()
+      [(1, 0), (1, 2)]
 
     @param formula: the formula itself
     @param attr: name of the vertex attribute where the vertex names
