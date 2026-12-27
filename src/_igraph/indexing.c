@@ -474,8 +474,10 @@ int igraphmodule_Graph_adjmatrix_set_index(igraph_t* graph,
 
   if (vid1 >= 0 && vid2 >= 0) {
     /* Setting an edge between vid1 and vid2 */
-    igraph_get_eid(graph, &eid, vid1, vid2, /* directed = */1, /* error = */0);
-    if (deleting_edge(new_value)) {
+    if (igraph_get_eid(graph, &eid, vid1, vid2, IGRAPH_DIRECTED, /* error = */ false)) {
+      igraphmodule_handle_igraph_error();
+      ok = false;
+    } else if (deleting_edge(new_value)) {
       if (eid != -1) {
         /* Deleting the edge between vid1 and vid2 if it is there */
         if (igraph_delete_edges(graph, igraph_ess_1(eid))) {

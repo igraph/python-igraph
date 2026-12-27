@@ -120,6 +120,13 @@ class GraphAdjacencyMatrixLikeIndexingTests(unittest.TestCase):
         self.checkInvalidVertexAssignment(7)
         self.checkInvalidVertexAssignment(0)
 
+    def testSingleEdgeAssignmentInvalidVertex(self):
+        g = Graph([(0, 1), (1, 2)])
+        for value in (0, 1):
+            self.assertRaises(InternalError, g.__setitem__, (0, 99), value)
+            self.assertRaises(InternalError, g.__setitem__, (99, 0), value)
+            self.assertEqual(g.get_edgelist(), [(0, 1), (1, 2)])
+
 
 def suite():
     adjacency_suite = unittest.defaultTestLoader.loadTestsFromTestCase(
