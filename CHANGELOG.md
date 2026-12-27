@@ -94,6 +94,10 @@
   `Graph.bipartite_projection_size()` and `Graph.maximum_bipartite_matching()`
   when `types` was `None`. A `TypeError` is now raised instead.
 
+- Fixed a crash in `Graph.assortativity()` when `types1` was `None` and in
+  `Graph.assortativity_nominal()` when `types` was `None`. A `TypeError` is now
+  raised instead.
+
 - Attribute combination (e.g. in `Graph.simplify()` or
   `Graph.contract_vertices()`) no longer fails with an internal error when an
   attribute name contains non-ASCII characters.

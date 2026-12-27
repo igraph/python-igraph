@@ -4086,11 +4086,16 @@ PyObject *igraphmodule_Graph_assortativity_nominal(igraphmodule_GraphObject *sel
   PyObject *types_o = Py_None, *weights_o = Py_None;
   igraph_real_t res;
   igraph_error_t ret;
-  igraph_vector_int_t *types = 0;
-  igraph_vector_t *weights = 0;
+  igraph_vector_int_t *types = NULL;
+  igraph_vector_t *weights = NULL;
 
   if (!PyArg_ParseTupleAndKeywords(args, kwds, "O|ppO", kwlist, &types_o, &directed, &normalized, &weights_o))
     return NULL;
+
+  if (types_o == Py_None) {
+    PyErr_SetString(PyExc_TypeError, "Vertex types must not be None.");
+    return NULL;
+  }
 
   if (igraphmodule_attrib_to_vector_int_t(types_o, self, &types, ATTRIBUTE_TYPE_VERTEX))
     return NULL;
@@ -4131,10 +4136,15 @@ PyObject *igraphmodule_Graph_assortativity(igraphmodule_GraphObject *self, PyObj
   PyObject *weights_o = Py_None;
   igraph_real_t res;
   igraph_error_t ret;
-  igraph_vector_t *types1 = 0, *types2 = 0, *weights = 0;
+  igraph_vector_t *types1 = NULL, *types2 = NULL, *weights = NULL;
 
   if (!PyArg_ParseTupleAndKeywords(args, kwds, "O|OppO", kwlist, &types1_o, &types2_o, &directed, &normalized, &weights_o))
     return NULL;
+
+  if (types1_o == Py_None) {
+    PyErr_SetString(PyExc_TypeError, "Vertex types must not be None.");
+    return NULL;
+  }
 
   if (igraphmodule_attrib_to_vector_t(types1_o, self, &types1, ATTRIBUTE_TYPE_VERTEX)) {
     return NULL;
