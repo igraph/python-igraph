@@ -90,6 +90,10 @@
 - `Graph.eigenvector_centrality()` always failed with an "Invalid mode" error when
   called with `directed=False`. It now ignores edge directions, as documented.
 
+- Fixed a crash in `Graph.bipartite_projection()`,
+  `Graph.bipartite_projection_size()` and `Graph.maximum_bipartite_matching()`
+  when `types` was `None`. A `TypeError` is now raised instead.
+
 - Attribute combination (e.g. in `Graph.simplify()` or
   `Graph.contract_vertices()`) no longer fails with an internal error when an
   attribute name contains non-ASCII characters.

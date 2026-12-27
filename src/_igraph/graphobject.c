@@ -4520,9 +4520,9 @@ PyObject *igraphmodule_Graph_biconnected_components(igraphmodule_GraphObject *se
 PyObject *igraphmodule_Graph_bipartite_projection(igraphmodule_GraphObject * self,
         PyObject* args, PyObject* kwds) {
   int multiplicity_o = 1;
-  PyObject *types_o = Py_None, *mul1 = 0, *mul2 = 0;
-  igraphmodule_GraphObject *result1 = 0, *result2 = 0;
-  igraph_vector_bool_t* types = 0;
+  PyObject *types_o = Py_None, *mul1 = NULL, *mul2 = NULL;
+  igraphmodule_GraphObject *result1 = NULL, *result2 = NULL;
+  igraph_vector_bool_t* types = NULL;
   igraph_vector_int_t multiplicities[2];
   igraph_t g1, g2;
   igraph_t *p_g1 = &g1, *p_g2 = &g2;
@@ -4533,6 +4533,11 @@ PyObject *igraphmodule_Graph_bipartite_projection(igraphmodule_GraphObject * sel
   if (!PyArg_ParseTupleAndKeywords(args, kwds, "O|pnn", kwlist, &types_o,
         &multiplicity_o, &probe1, &which))
     return NULL;
+
+  if (types_o == Py_None) {
+    PyErr_SetString(PyExc_TypeError, "Vertex types must not be None.");
+    return NULL;
+  }
 
   if (igraphmodule_attrib_to_vector_bool_t(types_o, self, &types, ATTRIBUTE_TYPE_VERTEX))
     return NULL;
@@ -4650,13 +4655,18 @@ PyObject *igraphmodule_Graph_bipartite_projection(igraphmodule_GraphObject * sel
 PyObject *igraphmodule_Graph_bipartite_projection_size(igraphmodule_GraphObject * self,
         PyObject* args, PyObject* kwds) {
   PyObject *types_o = Py_None;
-  igraph_vector_bool_t* types = 0;
+  igraph_vector_bool_t* types = NULL;
   igraph_int_t vcount1, vcount2, ecount1, ecount2;
 
   static char* kwlist[] = {"types", NULL};
 
   if (!PyArg_ParseTupleAndKeywords(args, kwds, "O", kwlist, &types_o))
     return NULL;
+
+  if (types_o == Py_None) {
+    PyErr_SetString(PyExc_TypeError, "Vertex types must not be None.");
+    return NULL;
+  }
 
   if (igraphmodule_attrib_to_vector_bool_t(types_o, self, &types, ATTRIBUTE_TYPE_VERTEX))
     return NULL;
@@ -12844,14 +12854,19 @@ PyObject *igraphmodule_Graph_maximum_bipartite_matching(igraphmodule_GraphObject
     PyObject* args, PyObject* kwds) {
   static char* kwlist[] = { "types", "weights", "eps", NULL };
   PyObject *types_o = Py_None, *weights_o = Py_None, *result_o;
-  igraph_vector_bool_t* types = 0;
-  igraph_vector_t* weights = 0;
+  igraph_vector_bool_t* types = NULL;
+  igraph_vector_t* weights = NULL;
   igraph_vector_int_t res;
   double eps = -1;
 
   if (!PyArg_ParseTupleAndKeywords(args, kwds, "O|Od", kwlist, &types_o,
         &weights_o, &eps))
     return NULL;
+
+  if (types_o == Py_None) {
+    PyErr_SetString(PyExc_TypeError, "Vertex types must not be None.");
+    return NULL;
+  }
 
   if (eps < 0)
     eps = DBL_EPSILON * 1000;

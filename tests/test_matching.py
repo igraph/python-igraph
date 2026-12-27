@@ -87,6 +87,9 @@ class MaximumBipartiteMatchingTests(unittest.TestCase):
             InternalError, g.maximum_bipartite_matching, types=[0, 1, 1, 1]
         )
 
+        # Missing vertex types
+        self.assertRaises(TypeError, g.maximum_bipartite_matching, types=None)
+
 
 def suite():
     matching_suite = unittest.defaultTestLoader.loadTestsFromTestCase(MatchingTests)
