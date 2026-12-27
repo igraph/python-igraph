@@ -165,10 +165,10 @@ static PyObject* igraphmodule_Edge_repr(igraphmodule_EdgeObject *self) {
 /** \ingroup python_interface_edge
  * \brief Returns the hash code of the edge
  */
-static long igraphmodule_Edge_hash(igraphmodule_EdgeObject* self) {
-  long hash_graph;
-  long hash_index;
-  long result;
+static Py_hash_t igraphmodule_Edge_hash(igraphmodule_EdgeObject* self) {
+  Py_hash_t hash_graph;
+  Py_hash_t hash_index;
+  Py_hash_t result;
   PyObject* index_o;
 
   if (self->hash != -1)

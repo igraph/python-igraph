@@ -166,10 +166,10 @@ static PyObject* igraphmodule_Vertex_repr(igraphmodule_VertexObject *self) {
 /** \ingroup python_interface_vertex
  * \brief Returns the hash code of the vertex
  */
-static long igraphmodule_Vertex_hash(igraphmodule_VertexObject* self) {
-  long hash_graph;
-  long hash_index;
-  long result;
+static Py_hash_t igraphmodule_Vertex_hash(igraphmodule_VertexObject* self) {
+  Py_hash_t hash_graph;
+  Py_hash_t hash_index;
+  Py_hash_t result;
   PyObject* index_o;
 
   if (self->hash != -1)
