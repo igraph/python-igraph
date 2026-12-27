@@ -57,6 +57,9 @@
 - Assigning to a submatrix of the adjacency matrix, e.g.
   `g[[0, 1], [2, 3]] = 1`, raised `SystemError` and did not modify the graph.
 
+- `Graph.random_walk()` crashed when called without the `start` argument. It now
+  raises a `TypeError`, since `start` is a required argument.
+
 - Errors raised while converting a boolean argument to a boolean (e.g. when
   passing a NumPy array with more than one element) are now propagated
   correctly instead of being treated as `True` and left pending.
