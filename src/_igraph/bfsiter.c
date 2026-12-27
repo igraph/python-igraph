@@ -46,54 +46,50 @@ PyObject* igraphmodule_BFSIter_new(igraphmodule_GraphObject *g, PyObject *root, 
   igraphmodule_BFSIterObject* self;
   igraph_int_t no_of_nodes, r;
 
-  self = (igraphmodule_BFSIterObject*) PyType_GenericNew(igraphmodule_BFSIterType, 0, 0);
+  if (PyLong_Check(root)) {
+    if (igraphmodule_PyObject_to_integer_t(root, &r)) {
+      return NULL;
+    }
+  } else if (igraphmodule_Vertex_Check(root)) {
+    r = igraphmodule_Vertex_get_index_igraph_integer((igraphmodule_VertexObject*)root);
+  } else {
+    PyErr_SetString(PyExc_TypeError, "Root must be an integer vertex index or an igraph.Vertex object.");
+    return NULL;
+  }
+
+  no_of_nodes = igraph_vcount(&g->g);
+  if (r < 0 || r >= no_of_nodes) {
+    PyErr_Format(PyExc_ValueError, "Root vertex %" IGRAPH_PRId " is not in the graph.", r);
+    return NULL;
+  }
+
+  /* The new object is filled with zeros, and it is safe to destroy zeroed igraph
+   * containers, so it can be released with Py_DECREF() at any point from here */
+  self = (igraphmodule_BFSIterObject*) PyType_GenericNew(igraphmodule_BFSIterType, NULL, NULL);
   if (!self) {
     return NULL;
   }
+
+  RC_ALLOC("BFSIter", self);
 
   Py_INCREF((PyObject*)g);
   self->gref = g;
   self->graph = &g->g;
 
-  if (!PyLong_Check(root) && !igraphmodule_Vertex_Check(root)) {
-    PyErr_SetString(PyExc_TypeError, "root must be integer or igraph.Vertex");
-    return NULL;
-  }
-
-  no_of_nodes = igraph_vcount(&g->g);
   self->visited = (char*)calloc(no_of_nodes, sizeof(char));
-  if (self->visited == 0) {
-    PyErr_SetString(PyExc_MemoryError, "out of memory");
+  if (self->visited == NULL) {
+    PyErr_NoMemory();
+    Py_DECREF(self);
     return NULL;
   }
 
-  if (igraph_dqueue_int_init(&self->queue, 100)) {
-    PyErr_SetString(PyExc_MemoryError, "out of memory");
-    return NULL;
-  }
-
-  if (igraph_vector_int_init(&self->neis, 0)) {
-    PyErr_SetString(PyExc_MemoryError, "out of memory");
-    igraph_dqueue_int_destroy(&self->queue);
-    return NULL;
-  }
-
-  if (PyLong_Check(root)) {
-    if (igraphmodule_PyObject_to_integer_t(root, &r)) {
-      igraph_dqueue_int_destroy(&self->queue);
-      igraph_vector_int_destroy(&self->neis);
-      return NULL;
-    }
-  } else {
-    r = ((igraphmodule_VertexObject*)root)->idx;
-  }
-
-  if (igraph_dqueue_int_push(&self->queue, r) ||
+  if (igraph_dqueue_int_init(&self->queue, 100) ||
+      igraph_vector_int_init(&self->neis, 0) ||
+      igraph_dqueue_int_push(&self->queue, r) ||
       igraph_dqueue_int_push(&self->queue, 0) ||
       igraph_dqueue_int_push(&self->queue, -1)) {
-    igraph_dqueue_int_destroy(&self->queue);
-    igraph_vector_int_destroy(&self->neis);
-    PyErr_SetString(PyExc_MemoryError, "out of memory");
+    igraphmodule_handle_igraph_error();
+    Py_DECREF(self);
     return NULL;
   }
   self->visited[r] = 1;
@@ -104,8 +100,6 @@ PyObject* igraphmodule_BFSIter_new(igraphmodule_GraphObject *g, PyObject *root, 
 
   self->mode = mode;
   self->advanced = advanced;
-
-  RC_ALLOC("BFSIter", self);
 
   return (PyObject*)self;
 }
@@ -138,7 +132,7 @@ int igraphmodule_BFSIter_clear(igraphmodule_BFSIterObject *self) {
   igraph_vector_int_destroy(&self->neis);
 
   free(self->visited);
-  self->visited=0;
+  self->visited = NULL;
 
   return 0;
 }
@@ -167,7 +161,7 @@ static PyObject* igraphmodule_BFSIter_iternext(igraphmodule_BFSIterObject* self)
     igraph_int_t parent = igraph_dqueue_int_pop(&self->queue);
     igraph_int_t i, n;
 
-    if (igraph_neighbors(self->graph, &self->neis, vid, self->mode, /* loops = */ 0, /* multiple = */ 0)) {
+    if (igraph_neighbors(self->graph, &self->neis, vid, self->mode, IGRAPH_NO_LOOPS, IGRAPH_NO_MULTIPLE)) {
       igraphmodule_handle_igraph_error();
       return NULL;
     }
@@ -193,8 +187,10 @@ static PyObject* igraphmodule_BFSIter_iternext(igraphmodule_BFSIterObject* self)
         return NULL;
       if (parent >= 0) {
         parentobj = igraphmodule_Vertex_New(self->gref, parent);
-        if (!parentobj)
-            return NULL;
+        if (!parentobj) {
+          Py_DECREF(vertexobj);
+          return NULL;
+        }
       } else {
         Py_INCREF(Py_None);
         parentobj=Py_None;
@@ -233,5 +229,5 @@ int igraphmodule_BFSIter_register_type() {
   };
 
   igraphmodule_BFSIterType = (PyTypeObject*) PyType_FromSpec(&spec);
-  return igraphmodule_BFSIterType == 0;
+  return igraphmodule_BFSIterType == NULL;
 }

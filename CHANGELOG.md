@@ -85,6 +85,9 @@
 - Setting the `maxiter` and `tol` attributes of `ARPACKOptions` had no effect on
   PyPy.
 
+- Fixed a crash in `Graph.bfsiter()` and `Graph.dfsiter()` when the root vertex
+  was not in the graph. They now raise a `ValueError`.
+
 ### Removed
 
 - Removed the undocumented `warnings` argument of `Graph.topological_sorting()`.
