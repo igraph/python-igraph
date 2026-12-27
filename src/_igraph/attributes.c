@@ -113,7 +113,7 @@ int igraphmodule_i_attribute_struct_index_vertex_names(
       goto cleanup;
     }
 
-    value = PyLong_FromLong(n);              /* we do own a reference to value */
+    value = PyLong_FromSsize_t(n);           /* we do own a reference to value */
     if (value == 0) {
       goto cleanup;
     }

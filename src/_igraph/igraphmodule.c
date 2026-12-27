@@ -142,7 +142,7 @@ static int igraphmodule_clear(PyObject *m) {
   return 0;
 }
 
-static igraph_bool_t igraphmodule_igraph_interrupt_hook() {
+static igraph_bool_t igraphmodule_igraph_interrupt_hook(void) {
   return PyErr_CheckSignals();
 }
 
