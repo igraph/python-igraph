@@ -60,6 +60,10 @@
 - `Graph.assortativity_nominal()` raised a `SystemError` whenever the `weights`
   argument was given, because the argument was not parsed.
 
+- Fixed a crash in `Graph.get_biadjacency()` when the `weights` argument was
+  given or when `types` was `None`. Fractional weights are no longer truncated
+  to integers in the result.
+
 - Attribute combination (e.g. in `Graph.simplify()` or
   `Graph.contract_vertices()`) no longer fails with an internal error when an
   attribute name contains non-ASCII characters.
