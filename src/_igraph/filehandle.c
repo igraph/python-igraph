@@ -23,115 +23,6 @@
 #include "filehandle.h"
 #include "pyhelpers.h"
 
-#ifndef PYPY_VERSION
-static int igraphmodule_i_filehandle_init_cpython_3(igraphmodule_filehandle_t* handle,
-        PyObject* object, char* mode) {
-    int fp;
-
-    if (object == 0 || PyLong_Check(object)) {
-        PyErr_SetString(PyExc_TypeError, "string or file-like object expected");
-        return 1;
-    }
-
-    handle->fp = 0;
-    handle->need_close = 0;
-    handle->object = 0;
-
-    if (PyBaseString_Check(object)) {
-        /* We have received a string; we need to open the file denoted by this
-         * string now and mark that we opened the file ourselves (so we need
-         * to close it when igraphmodule_filehandle_destroy is invoked). */
-        handle->object = igraphmodule_PyFile_FromObject(object, mode);
-        if (handle->object == 0) {
-            /* Could not open the file; just return an error code because an
-             * exception was raised already */
-            return 1;
-        }
-        /* Remember that we need to close the file ourselves */
-        handle->need_close = 1;
-    } else {
-        /* This is probably a file-like object; store a reference for it and
-         * we will handle it later */
-        handle->object = object;
-        Py_INCREF(handle->object);
-    }
-
-    /* At this stage, handle->object is something we can handle.
-     * We have to call PyObject_AsFileDescriptor instead
-     * and then fdopen() it to get the corresponding FILE* object.
-     */
-    fp = PyObject_AsFileDescriptor(handle->object);
-    if (fp == -1) {
-        igraphmodule_filehandle_destroy(handle);
-        /* This already called Py_DECREF(handle->object), no need to call it */
-        return 1;
-    }
-    handle->fp = fdopen(fp, mode);
-    if (handle->fp == 0) {
-        igraphmodule_filehandle_destroy(handle);
-        /* This already called Py_DECREF(handle->object), no need to call it */
-        PyErr_SetString(PyExc_RuntimeError, "fdopen() failed unexpectedly");
-        return 1;
-    }
-
-    return 0;
-}
-#else /* PYPY_VERSION */
-static int igraphmodule_i_filehandle_init_pypy_3(igraphmodule_filehandle_t* handle,
-        PyObject* object, char* mode) {
-    int fp;
-
-    if (object == 0 || PyLong_Check(object)) {
-        PyErr_SetString(PyExc_TypeError, "string or file-like object expected");
-        return 1;
-    }
-
-    handle->fp = 0;
-    handle->need_close = 0;
-    handle->object = 0;
-
-    if (PyBaseString_Check(object)) {
-        /* We have received a string; we need to open the file denoted by this
-         * string now and mark that we opened the file ourselves (so we need
-         * to close it when igraphmodule_filehandle_destroy is invoked). */
-        handle->object = igraphmodule_PyFile_FromObject(object, mode);
-        if (handle->object == 0) {
-            /* Could not open the file; just return an error code because an
-             * exception was raised already */
-            return 1;
-        }
-        /* Remember that we need to close the file ourselves */
-        handle->need_close = 1;
-    } else {
-        /* This is probably a file-like object; store a reference for it and
-         * we will handle it later */
-        handle->object = object;
-        Py_INCREF(handle->object);
-    }
-
-    /* At this stage, handle->object is something we can handle.
-     * We have to call PyObject_AsFileDescriptor instead
-     * and then fdopen() it to get the corresponding FILE* object.
-     */
-    fp = PyObject_AsFileDescriptor(handle->object);
-    if (fp == -1) {
-        igraphmodule_filehandle_destroy(handle);
-        /* This already called Py_DECREF(handle->object), no need to call it */
-        return 1;
-    }
-
-    handle->fp = fdopen(fp, mode);
-    if (handle->fp == 0) {
-        igraphmodule_filehandle_destroy(handle);
-        /* This already called Py_DECREF(handle->object), no need to call it */
-        PyErr_SetString(PyExc_RuntimeError, "fdopen() failed unexpectedly");
-        return 1;
-    }
-
-    return 0;
-}
-#endif
-
 /**
  * \ingroup python_interface_filehandle
  * \brief Constructs a new file handle object from a Python object.
@@ -141,11 +32,55 @@ static int igraphmodule_i_filehandle_init_pypy_3(igraphmodule_filehandle_t* hand
  */
 int igraphmodule_filehandle_init(igraphmodule_filehandle_t* handle,
         PyObject* object, char* mode) {
-#ifdef PYPY_VERSION
-    return igraphmodule_i_filehandle_init_pypy_3(handle, object, mode);
-#else
-    return igraphmodule_i_filehandle_init_cpython_3(handle, object, mode);
-#endif
+    int fp;
+
+    if (object == 0 || PyLong_Check(object)) {
+        PyErr_SetString(PyExc_TypeError, "string or file-like object expected");
+        return 1;
+    }
+
+    handle->fp = 0;
+    handle->need_close = 0;
+    handle->object = 0;
+
+    if (PyBaseString_Check(object)) {
+        /* We have received a string; we need to open the file denoted by this
+         * string now and mark that we opened the file ourselves (so we need
+         * to close it when igraphmodule_filehandle_destroy is invoked). */
+        handle->object = igraphmodule_PyFile_FromObject(object, mode);
+        if (handle->object == 0) {
+            /* Could not open the file; just return an error code because an
+             * exception was raised already */
+            return 1;
+        }
+        /* Remember that we need to close the file ourselves */
+        handle->need_close = 1;
+    } else {
+        /* This is probably a file-like object; store a reference for it and
+         * we will handle it later */
+        handle->object = object;
+        Py_INCREF(handle->object);
+    }
+
+    /* At this stage, handle->object is something we can handle.
+     * We have to call PyObject_AsFileDescriptor instead
+     * and then fdopen() it to get the corresponding FILE* object.
+     */
+    fp = PyObject_AsFileDescriptor(handle->object);
+    if (fp == -1) {
+        igraphmodule_filehandle_destroy(handle);
+        /* This already called Py_DECREF(handle->object), no need to call it */
+        return 1;
+    }
+    handle->fp = fdopen(fp, mode);
+    if (handle->fp == 0) {
+        igraphmodule_filehandle_destroy(handle);
+        /* This already called Py_DECREF(handle->object), no need to call it */
+        PyErr_SetString(PyExc_RuntimeError, "fdopen() failed unexpectedly");
+        return 1;
+    }
+
+    return 0;
 }
 
 /**
