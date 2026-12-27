@@ -20,6 +20,8 @@
 
 */
 
+#include <limits.h>
+
 #include "arpackobject.h"
 #include "convert.h"
 #include "error.h"
@@ -118,7 +120,7 @@ static int igraphmodule_ARPACKOptions_setattr(
   igraph_int_t igraph_int;
 
   if (value == 0) {
-    PyErr_SetString(PyExc_TypeError, "attribute can not be deleted");
+    PyErr_SetString(PyExc_TypeError, "Attribute cannot be deleted.");
     return -1;
   }
   if (strcmp(attrname, "maxiter") == 0 ||
@@ -128,14 +130,18 @@ static int igraphmodule_ARPACKOptions_setattr(
         return -1;
       }
 
-      if (igraph_int > 0) {
-        self->params.mxiter = igraph_int;
-      } else {
-        PyErr_SetString(PyExc_ValueError, "maxiter must be positive");
+      if (igraph_int <= 0) {
+        PyErr_SetString(PyExc_ValueError, "Maximum number of iterations must be positive.");
         return -1;
       }
+      /* ARPACK uses int, which may be narrower than igraph_int_t */
+      if (igraph_int > INT_MAX) {
+        PyErr_SetString(PyExc_OverflowError, "Maximum number of iterations is too large.");
+        return -1;
+      }
+      self->params.mxiter = (int) igraph_int;
     } else {
-      PyErr_SetString(PyExc_ValueError, "integer expected");
+      PyErr_SetString(PyExc_ValueError, "Integer expected.");
       return -1;
     }
   } else if (strcmp(attrname, "tol") == 0) {
@@ -147,7 +153,7 @@ static int igraphmodule_ARPACKOptions_setattr(
     } else if (PyFloat_Check(value)) {
       self->params.tol = PyFloat_AsDouble(value);
     } else {
-      PyErr_SetString(PyExc_ValueError, "integer or float expected");
+      PyErr_SetString(PyExc_ValueError, "Integer or float expected.");
       return -1;
     }
   } else {

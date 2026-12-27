@@ -2,8 +2,10 @@ import math
 import unittest
 import warnings
 
-from igraph import Graph, InternalError, IN, OUT, ALL, TREE_IN
+from igraph import ARPACKOptions, Graph, InternalError, IN, OUT, ALL, TREE_IN
 from math import inf, isnan
+
+from .utils import is_pypy
 
 
 class SimplePropertiesTests(unittest.TestCase):
@@ -583,6 +585,29 @@ class CentralityTests(unittest.TestCase):
     def testCoreness(self):
         g = Graph.Full(4) + Graph(4) + [(0, 4), (1, 5), (2, 6), (3, 7)]
         self.assertEqual(g.coreness("all"), [3, 3, 3, 3, 1, 1, 1, 1])
+
+
+class ARPACKOptionsTests(unittest.TestCase):
+    @unittest.skipIf(is_pypy, "ARPACKOptions attributes cannot be set on PyPy")
+    def testMaxIter(self):
+        options = ARPACKOptions()
+
+        for value in (1, 500, 2**31 - 1):
+            options.maxiter = value
+            self.assertEqual(options.maxiter, value)
+            self.assertEqual(options.mxiter, value)
+
+        # Values that do not fit into a C int used to be truncated silently
+        for value in (2**31, 2**32, 2**32 + 5, 2**64):
+            with self.assertRaises(OverflowError):
+                options.maxiter = value
+
+        for value in (0, -1):
+            with self.assertRaises(ValueError):
+                options.maxiter = value
+
+        # Failed assignments leave the value unchanged
+        self.assertEqual(options.maxiter, 2**31 - 1)
 
 
 class NeighborhoodTests(unittest.TestCase):
