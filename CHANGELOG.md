@@ -36,6 +36,10 @@
 
 ### Fixed
 
+- Functions that read or write files did not release all resources associated
+  with the file. On Windows, they failed with "fdopen() failed unexpectedly"
+  after about 500 calls. On other platforms, they leaked memory. (#779)
+
 - `Graph.Chung_Lu()` truncated vertex weights to integers.
 
 - `Graph.Establishment()` truncated the vertex type distribution to integers.

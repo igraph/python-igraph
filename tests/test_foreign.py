@@ -308,6 +308,44 @@ class ForeignTests(unittest.TestCase):
             with self.assertRaises(InternalError):
                 Graph.Read_Lgl(tmpfname)
 
+    def testReadAndWriteManyFiles(self):
+        # The C runtime of Windows allows 512 open streams by default, and other
+        # platforms often allow 1024 open file descriptors, so this fails if
+        # either of them is leaked. See issue #779.
+        g = Graph.Ring(5)
+        with temporary_file() as tmpfname:
+            for _ in range(1100):
+                g.write_edgelist(tmpfname)
+                g2 = Graph.Read_Edgelist(tmpfname, directed=False)
+            self.assertTrue(g.isomorphic(g2))
+
+            with open(tmpfname, "rb") as fp:
+                for _ in range(1100):
+                    fp.seek(0)
+                    g2 = Graph.Read_Edgelist(fp, directed=False)
+            self.assertTrue(g.isomorphic(g2))
+
+    def testFileObjectStaysOpen(self):
+        g = Graph([(0, 1), (1, 2)])
+        with temporary_file() as tmpfname:
+            with open(tmpfname, "wb") as fp:
+                fp.write(b"3 4\n")
+                fp.flush()
+                g.write_edgelist(fp)
+                self.assertFalse(fp.closed)
+                fp.write(b"5 6\n")
+
+            with open(tmpfname, "rb") as fp:
+                self.assertEqual(
+                    [b"3 4", b"0 1", b"1 2", b"5 6"], fp.read().splitlines()
+                )
+                fp.seek(0)
+                g2 = Graph.Read_Edgelist(fp, directed=False)
+                self.assertEqual([(3, 4), (0, 1), (1, 2), (5, 6)], g2.get_edgelist())
+                self.assertFalse(fp.closed)
+                fp.seek(0)
+                self.assertEqual(b"3 4", fp.readline().strip())
+
     def testLGLWithIOModule(self):
         with temporary_file(
             """\
