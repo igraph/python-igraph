@@ -67,6 +67,12 @@
 - Assigning to a submatrix of the adjacency matrix, e.g.
   `g[[0, 1], [2, 3]] = 1`, raised `SystemError` and did not modify the graph.
 
+- Reading or assigning adjacency matrix elements of nonexistent vertices, e.g.
+  `g[0, 99]` or `g[99, :] = 1` in a graph with fewer vertices, now raises an
+  error right away. Previously, reading returned a meaningless value and the
+  error surfaced later as a `SystemError`, and assignment could modify or
+  delete an unrelated edge.
+
 - `Graph.random_walk()` crashed when called without the `start` argument. It now
   raises a `TypeError`, since `start` is a required argument.
 
