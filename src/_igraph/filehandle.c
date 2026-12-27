@@ -95,6 +95,18 @@ int igraphmodule_filehandle_init(igraphmodule_filehandle_t* handle,
          * we will handle it later */
         handle->object = object;
         Py_INCREF(handle->object);
+
+        /* Data that Python has buffered must reach the file before anything
+         * that we write. Objects that have only a fileno() method are allowed.
+         * Do not flush when reading, as read-only objects may not support it. */
+        if (mode[0] != 'r' && PyObject_HasAttrString(object, "flush")) {
+            PyObject* result = PyObject_CallMethod(object, "flush", NULL);
+            if (result == NULL) {
+                igraphmodule_filehandle_destroy(handle);
+                return 1;
+            }
+            Py_DECREF(result);
+        }
     }
 
     /* At this stage, handle->object is something we can handle.
