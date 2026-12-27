@@ -36,7 +36,7 @@ typedef struct
   PyObject_HEAD
   igraphmodule_GraphObject* gref;
   igraph_int_t idx;
-  long hash;
+  Py_hash_t hash;
 } igraphmodule_VertexObject;
 
 extern PyTypeObject* igraphmodule_VertexType;

@@ -35,7 +35,7 @@ PyObject* igraphmodule_PyList_Zeroes(Py_ssize_t len);
 char* igraphmodule_PyObject_ConvertToCString(PyObject* string);
 PyObject* igraphmodule_PyRange_create(Py_ssize_t start, Py_ssize_t stop, Py_ssize_t step);
 int igraphmodule_PyUnicode_IsEqualToUTF8String(PyObject* py_string, const char* c_string);
-long igraphmodule_Py_HashPointer(void *p);
+Py_hash_t igraphmodule_Py_HashPointer(void *p);
 
 #define PyBaseString_Check(o) (PyUnicode_Check(o) || PyBytes_Check(o))
 #define PyUnicode_IsEqualToASCIIString(uni, string) \
