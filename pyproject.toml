@@ -15,3 +15,9 @@ build-backend = "setuptools.build_meta"
 [tool.ruff]
 lint.ignore = ["B905", "C901", "E402", "E501"]
 lint.select = ["B", "C", "E", "F", "W"]
+
+[tool.cibuildwheel.windows]
+# Do not bundle DLLs into the Windows wheels. Since version 4.0, cibuildwheel does
+# this by default with delvewheel, which takes the first matching DLL on the PATH.
+# On the CI runners these come from unrelated programs, and some are too old.
+repair-wheel-command = ""
