@@ -84,6 +84,9 @@
 - Fixed a crash in `Graph.bfsiter()` and `Graph.dfsiter()` when the root vertex
   was not in the graph. They now raise a `ValueError`.
 
+- Fixed memory corruption in the iterators returned by `Graph.bfsiter()` and
+  `Graph.dfsiter()` when vertices were added to the graph during iteration.
+
 ### Removed
 
 - Removed the undocumented `warnings` argument of `Graph.topological_sorting()`.
