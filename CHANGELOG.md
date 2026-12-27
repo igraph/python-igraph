@@ -62,6 +62,9 @@
 - Setting `ARPACKOptions.maxiter` to a value that does not fit into a C `int`
   now raises an `OverflowError` instead of silently truncating the value.
 
+- Setting the `maxiter` and `tol` attributes of `ARPACKOptions` had no effect on
+  PyPy.
+
 ### Removed
 
 - Removed the undocumented `warnings` argument of `Graph.topological_sorting()`.

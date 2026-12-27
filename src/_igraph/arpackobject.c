@@ -59,9 +59,12 @@ static void igraphmodule_ARPACKOptions_dealloc(igraphmodule_ARPACKOptionsObject*
 
 /** \ingroup python_interface_arpack
  * \brief Returns one of the attributes of a given ARPACK parameters object
+ *
+ * The closure is the name of the attribute as a C string.
  */
-static PyObject* igraphmodule_ARPACKOptions_getattr(
-  igraphmodule_ARPACKOptionsObject* self, char* attrname) {
+static PyObject* igraphmodule_ARPACKOptions_get_attribute(
+  igraphmodule_ARPACKOptionsObject* self, void* closure) {
+  const char* attrname = (const char*) closure;
   PyObject *result = NULL;
 
   if (strcmp(attrname, "bmat") == 0) {
@@ -113,10 +116,12 @@ static PyObject* igraphmodule_ARPACKOptions_getattr(
 
 /** \ingroup python_interface_arpack
  * \brief Sets one of the attributes of a given ARPACK parameters object
+ *
+ * The closure is the name of the attribute as a C string.
  */
-static int igraphmodule_ARPACKOptions_setattr(
-  igraphmodule_ARPACKOptionsObject* self, char* attrname,
-  PyObject* value) {
+static int igraphmodule_ARPACKOptions_set_attribute(
+  igraphmodule_ARPACKOptionsObject* self, PyObject* value, void* closure) {
+  const char* attrname = (const char*) closure;
   igraph_int_t igraph_int;
 
   if (value == 0) {
@@ -188,6 +193,41 @@ PyObject* igraphmodule_ARPACKOptions_str(igraphmodule_ARPACKOptionsObject *self)
   return PyUnicode_FromString("ARPACK parameters");
 }
 
+/* Attributes are exposed with getters and setters instead of tp_getattr and
+ * tp_setattr because PyPy does not call the latter when setting attributes. */
+#define ARPACK_ATTR_RO(name) \
+  { name, (getter) igraphmodule_ARPACKOptions_get_attribute, NULL, NULL, (void*) name }
+#define ARPACK_ATTR_RW(name) \
+  { name, (getter) igraphmodule_ARPACKOptions_get_attribute, \
+    (setter) igraphmodule_ARPACKOptions_set_attribute, NULL, (void*) name }
+
+static PyGetSetDef igraphmodule_ARPACKOptions_getseters[] = {
+  ARPACK_ATTR_RO("bmat"),
+  ARPACK_ATTR_RO("n"),
+  ARPACK_ATTR_RO("which"),
+  ARPACK_ATTR_RO("nev"),
+  ARPACK_ATTR_RW("tol"),
+  ARPACK_ATTR_RO("ncv"),
+  ARPACK_ATTR_RO("ldv"),
+  ARPACK_ATTR_RO("ishift"),
+  ARPACK_ATTR_RW("maxiter"),
+  ARPACK_ATTR_RW("mxiter"),
+  ARPACK_ATTR_RO("nb"),
+  ARPACK_ATTR_RO("mode"),
+  ARPACK_ATTR_RO("start"),
+  ARPACK_ATTR_RO("sigma"),
+  ARPACK_ATTR_RO("info"),
+  ARPACK_ATTR_RO("iter"),
+  ARPACK_ATTR_RO("nconv"),
+  ARPACK_ATTR_RO("numop"),
+  ARPACK_ATTR_RO("numopb"),
+  ARPACK_ATTR_RO("numreo"),
+  { NULL }
+};
+
+#undef ARPACK_ATTR_RO
+#undef ARPACK_ATTR_RW
+
 PyDoc_STRVAR(
   igraphmodule_ARPACKOptions_doc,
   "Class representing the parameters of the ARPACK module.\n\n"
@@ -221,8 +261,7 @@ int igraphmodule_ARPACKOptions_register_type() {
   PyType_Slot slots[] = {
     { Py_tp_init, igraphmodule_ARPACKOptions_init },
     { Py_tp_dealloc, igraphmodule_ARPACKOptions_dealloc },
-    { Py_tp_getattr, igraphmodule_ARPACKOptions_getattr },
-    { Py_tp_setattr, igraphmodule_ARPACKOptions_setattr },
+    { Py_tp_getset, igraphmodule_ARPACKOptions_getseters },
     { Py_tp_str, igraphmodule_ARPACKOptions_str },
     { Py_tp_doc, (void*) igraphmodule_ARPACKOptions_doc },
     { 0 }

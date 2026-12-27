@@ -5,8 +5,6 @@ import warnings
 from igraph import ARPACKOptions, Graph, InternalError, IN, OUT, ALL, TREE_IN
 from math import inf, isnan
 
-from .utils import is_pypy
-
 
 class SimplePropertiesTests(unittest.TestCase):
     gfull = Graph.Full(10)
@@ -588,7 +586,6 @@ class CentralityTests(unittest.TestCase):
 
 
 class ARPACKOptionsTests(unittest.TestCase):
-    @unittest.skipIf(is_pypy, "ARPACKOptions attributes cannot be set on PyPy")
     def testMaxIter(self):
         options = ARPACKOptions()
 
@@ -608,6 +605,22 @@ class ARPACKOptionsTests(unittest.TestCase):
 
         # Failed assignments leave the value unchanged
         self.assertEqual(options.maxiter, 2**31 - 1)
+
+    def testAttributesReachARPACK(self):
+        g = Graph.Barabasi(200, 3)
+        options = ARPACKOptions()
+        options.maxiter = 1
+
+        with warnings.catch_warnings():
+            warnings.simplefilter("ignore")
+            with self.assertRaises(InternalError):
+                g.personalized_pagerank(implementation="arpack", arpack_options=options)
+
+    def testReadOnlyAttributes(self):
+        options = ARPACKOptions()
+        with self.assertRaises(AttributeError):
+            options.nev = 3
+        self.assertEqual(options.nev, 1)
 
 
 class NeighborhoodTests(unittest.TestCase):
