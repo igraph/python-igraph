@@ -294,7 +294,7 @@ jobs:
         if: steps.cache-c-core.outputs.cache-hit != 'true' # Only needed when building the C core
         run: sudo apt install ninja-build cmake flex bison
 
-      - uses: actions/setup-python@v6
+      - uses: actions/setup-python@v7
         name: Install Python
         with:
           python-version: "3.11"
@@ -345,7 +345,7 @@ jobs:
         if: steps.cache-c-core.outputs.cache-hit != 'true' # Only needed when building the C core
         run: sudo apt install ninja-build cmake flex bison
 
-      - uses: actions/setup-python@v6
+      - uses: actions/setup-python@v7
         name: Install Python
         with:
           python-version: "3.12"
