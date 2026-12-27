@@ -1,5 +1,5 @@
 import unittest
-from igraph import Graph
+from igraph import Graph, InternalError
 
 
 class BipartiteTests(unittest.TestCase):
@@ -167,6 +167,42 @@ class BipartiteTests(unittest.TestCase):
         g.vs["type2"] = g.vs["type"]
         self.assertTrue(g.get_biadjacency("type2") == (mat, v1, v2))
         self.assertTrue(g.get_biadjacency(g.vs["type2"]) == (mat, v1, v2))
+
+    def testGetBiadjacencyWeighted(self):
+        # Vertices 0, 2 are of the first kind, 1, 3, 4 are of the second kind.
+        # There are two parallel edges between vertices 0 and 1.
+        g = Graph([(0, 1), (1, 0), (3, 2), (0, 4)])
+        types = [False, True, False, True, True]
+        weights = [0.5, 0.25, -1.5, 3]
+        g.vs["type"] = types
+        g.es["w"] = weights
+        expected = ([[0.75, 0, 3], [0, -1.5, 0]], [0, 2], [1, 3, 4])
+
+        self.assertEqual(g.get_biadjacency(weights="w"), expected)
+        self.assertEqual(g.get_biadjacency(weights=weights), expected)
+        self.assertEqual(g.get_biadjacency(types, "w"), expected)
+
+        # Edges are counted without weights, even if the graph is weighted
+        g.es["weight"] = weights
+        counts = ([[2, 0, 1], [0, 1, 0]], [0, 2], [1, 3, 4])
+        self.assertEqual(g.get_biadjacency(), counts)
+        self.assertEqual(g.get_biadjacency(weights=None), counts)
+
+        # Round trip
+        mat = [[0, 1.5, 2], [0.25, 0, 0]]
+        g = Graph.Biadjacency(mat, weighted=True)
+        self.assertEqual(
+            g.get_biadjacency(weights="weight"), (mat, [0, 1], [2, 3, 4])
+        )
+
+    def testGetBiadjacencyErrors(self):
+        g = Graph.Full_Bipartite(2, 2)
+        with self.assertRaises(KeyError):
+            g.get_biadjacency(weights="nonexistent")
+        with self.assertRaises(InternalError):
+            g.get_biadjacency(weights=[1, 2])
+        with self.assertRaises(TypeError):
+            g.get_biadjacency(types=None)
 
     def testBipartiteProjection(self):
         g = Graph.Full_Bipartite(10, 5)

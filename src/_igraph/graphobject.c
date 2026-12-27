@@ -9333,17 +9333,26 @@ PyObject *igraphmodule_Graph_get_biadjacency(igraphmodule_GraphObject * self,
   static char *kwlist[] = { "types", "weights", NULL };
   igraph_matrix_t matrix;
   igraph_vector_int_t row_ids, col_ids;
-  igraph_vector_bool_t *types;
-  igraph_vector_t *weights = 0;
+  igraph_vector_bool_t *types = NULL;
+  igraph_vector_t *weights = NULL;
   PyObject *matrix_o, *row_ids_o, *col_ids_o, *types_o, *weights_o = Py_None;
+  igraphmodule_conv_t conv;
 
-  if (!PyArg_ParseTupleAndKeywords(args, kwds, "O|O", kwlist, &types_o))
+  if (!PyArg_ParseTupleAndKeywords(args, kwds, "O|O", kwlist, &types_o, &weights_o))
     return NULL;
 
-  if (igraph_vector_int_init(&row_ids, 0))
+  if (types_o == Py_None) {
+    PyErr_SetString(PyExc_TypeError, "Vertex types must not be None.");
     return NULL;
+  }
+
+  if (igraph_vector_int_init(&row_ids, 0)) {
+    igraphmodule_handle_igraph_error();
+    return NULL;
+  }
 
   if (igraph_vector_int_init(&col_ids, 0)) {
+    igraphmodule_handle_igraph_error();
     igraph_vector_int_destroy(&row_ids);
     return NULL;
   }
@@ -9380,10 +9389,13 @@ PyObject *igraphmodule_Graph_get_biadjacency(igraphmodule_GraphObject * self,
     return NULL;
   }
 
+  /* Edge counts are returned as integers, sums of weights as floats */
+  conv = weights ? IGRAPHMODULE_TYPE_FLOAT : IGRAPHMODULE_TYPE_INT;
+
   if (types) { igraph_vector_bool_destroy(types); free(types); }
   if (weights) { igraph_vector_destroy(weights); free(weights); }
 
-  matrix_o = igraphmodule_matrix_t_to_PyList(&matrix, IGRAPHMODULE_TYPE_INT);
+  matrix_o = igraphmodule_matrix_t_to_PyList(&matrix, conv);
   igraph_matrix_destroy(&matrix);
 
   row_ids_o = igraphmodule_vector_int_t_to_PyList(&row_ids);
@@ -17630,7 +17642,7 @@ struct PyMethodDef igraphmodule_Graph_methods[] = {
   /* interface to igraph_get_biadjacency */
   {"get_biadjacency", (PyCFunction) igraphmodule_Graph_get_biadjacency,
    METH_VARARGS | METH_KEYWORDS,
-   "get_biadjacency(types)\n--\n\n"
+   "get_biadjacency(types, weights=None)\n--\n\n"
    "Internal function, undocumented.\n\n"
    "@see: Graph.get_biadjacency()\n\n"},
 

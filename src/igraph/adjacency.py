@@ -149,14 +149,21 @@ def _get_adjlist(self, mode="out", loops="twice", multiple=True):
     return [self.neighbors(idx, mode, loops, multiple) for idx in range(self.vcount())]
 
 
-def _get_biadjacency(graph, types="type", *args, **kwds):
+def _get_biadjacency(graph, types="type", weights=None):
     """Returns the bipartite adjacency matrix of a bipartite graph. The
     bipartite adjacency matrix is an M{n} times M{m} matrix, where M{n} and
-    M{m} are the number of vertices in the two vertex classes.
+    M{m} are the number of vertices in the two vertex classes. Each element is
+    the number of edges between the two corresponding vertices, or the sum of
+    their weights when weights are given.
+
+    Edge directions are ignored. Edges between vertices of the same kind are
+    also ignored, with a warning.
 
     @param types: a vector containing the vertex types, or an
       attribute name. Anything that evalulates to C{False} corresponds to
       vertices of the first kind, everything else to the second kind.
+    @param weights: a vector containing the edge weights, or an edge attribute
+      name. C{None} means that the edges are counted.
     @return: the bipartite adjacency matrix and two lists in a triplet. The
       first list defines the mapping between row indices of the matrix and the
       original vertex IDs. The second list is the same for the column indices.
@@ -164,7 +171,7 @@ def _get_biadjacency(graph, types="type", *args, **kwds):
     # Deferred import to avoid cycles
     from igraph import Graph
 
-    return super(Graph, graph).get_biadjacency(types, *args, **kwds)
+    return super(Graph, graph).get_biadjacency(types, weights)
 
 
 def _get_inclist(graph, mode="out", loops="twice"):
