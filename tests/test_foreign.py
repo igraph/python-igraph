@@ -328,9 +328,9 @@ class ForeignTests(unittest.TestCase):
     def testFileObjectStaysOpen(self):
         g = Graph([(0, 1), (1, 2)])
         with temporary_file() as tmpfname:
+            # Data written before and after must end up in the right order
             with open(tmpfname, "wb") as fp:
                 fp.write(b"3 4\n")
-                fp.flush()
                 g.write_edgelist(fp)
                 self.assertFalse(fp.closed)
                 fp.write(b"5 6\n")
@@ -345,6 +345,34 @@ class ForeignTests(unittest.TestCase):
                 self.assertFalse(fp.closed)
                 fp.seek(0)
                 self.assertEqual(b"3 4", fp.readline().strip())
+
+    def testFileObjectWithoutFlush(self):
+        class OnlyFileno:
+            def __init__(self, fp):
+                self.fileno = fp.fileno
+
+        with temporary_file(b"0 1\n1 2\n") as tmpfname:
+            with open(tmpfname, "rb") as fp:
+                g = Graph.Read_Edgelist(OnlyFileno(fp), directed=False)
+        self.assertEqual([(0, 1), (1, 2)], g.get_edgelist())
+
+    def testReadFromFileObjectWithUnsupportedFlush(self):
+        class ReadOnly:
+            def __init__(self, fp):
+                self.fileno = fp.fileno
+
+            def flush(self):
+                raise io.UnsupportedOperation("flush")
+
+        with temporary_file(b"0 1\n1 2\n") as tmpfname:
+            with open(tmpfname, "rb") as fp:
+                g = Graph.Read_Edgelist(ReadOnly(fp), directed=False)
+            self.assertEqual([(0, 1), (1, 2)], g.get_edgelist())
+
+            # Errors from flush() are not ignored when writing
+            with open(tmpfname, "wb") as fp:
+                with self.assertRaises(io.UnsupportedOperation):
+                    g.write_edgelist(ReadOnly(fp))
 
     def testLGLWithIOModule(self):
         with temporary_file(

@@ -40,6 +40,9 @@
   with the file. On Windows, they failed with "fdopen() failed unexpectedly"
   after about 500 calls. On other platforms, they leaked memory. (#779)
 
+- When writing a graph to an already open Python file object, data written to it
+  earlier but not flushed yet could end up after the graph in the file.
+
 - `Graph.Chung_Lu()` truncated vertex weights to integers.
 
 - `Graph.Establishment()` truncated the vertex type distribution to integers.
