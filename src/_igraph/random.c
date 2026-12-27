@@ -44,12 +44,8 @@ typedef struct {
 } igraph_i_rng_Python_state_t;
 
 #define RNG_BITS 32
-#ifdef __wasm32__
-  /* size_t is 32-bit on wasm32 so we cannot use the shift trick */
-  #define RNG_MAX 0xFFFFFFFF
-#else
-  #define RNG_MAX ((((size_t) 1) << RNG_BITS) - 1)
-#endif
+/* 2^RNG_BITS - 1. Do not calculate it with a shift, as size_t may be 32-bit. */
+#define RNG_MAX 0xFFFFFFFF
 
 static igraph_i_rng_Python_state_t igraph_rng_Python_state = {0};
 static igraph_rng_t igraph_rng_Python = {

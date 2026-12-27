@@ -34,6 +34,19 @@ class RandomNumberGeneratorTests(unittest.TestCase):
 
         self.assertRaises(AttributeError, set_random_number_generator, InvalidRNG)
 
+    def testGeneratorWithoutGetrandbits(self):
+        calls = []
+
+        class RNG(FakeRNG):
+            @staticmethod
+            def randint(a, b):
+                calls.append((a, b))
+                return random.randint(a, b)
+
+        set_random_number_generator(RNG)
+        Graph.Degree_Sequence([2] * 10, method="configuration")
+        self.assertEqual(set(calls), {(0, 2**32 - 1)})
+
     def testSeeding(self):
         state = random.getstate()
         g1 = Graph.Erdos_Renyi(n=1000, m=5000)
