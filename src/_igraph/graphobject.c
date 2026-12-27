@@ -14102,7 +14102,7 @@ PyObject *igraphmodule_Graph_random_walk(igraphmodule_GraphObject * self,
   Py_ssize_t steps = 10;
   igraph_neimode_t mode = IGRAPH_OUT;
   igraph_random_walk_stuck_t stuck = IGRAPH_RANDOM_WALK_STUCK_RETURN;
-  igraph_vector_t *weights=0;
+  igraph_vector_t *weights = NULL;
   int return_type = 1; /* the default is "vertices" */
   igraph_vector_int_t vertices, edges;
   PyObject *resv, *rese;
@@ -14110,10 +14110,10 @@ PyObject *igraphmodule_Graph_random_walk(igraphmodule_GraphObject * self,
         {"vertices", 1},
         {"edges", 2},
         {"both", 3},
-        {0,0}
+        {NULL, 0}
     };
 
-  if (!PyArg_ParseTupleAndKeywords(args, kwds, "|OnOOOO", kwlist, &start_o,
+  if (!PyArg_ParseTupleAndKeywords(args, kwds, "O|nOOOO", kwlist, &start_o,
         &steps, &mode_o, &stuck_o, &weights_o, &return_type_o))
     return NULL;
 
