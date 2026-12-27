@@ -59,6 +59,9 @@
 - `CohesiveBlocks.hierarchy()` returned a graph with no vertices instead of a
   single vertex when there was only one cohesive block (#921).
 
+- Setting `ARPACKOptions.maxiter` to a value that does not fit into a C `int`
+  now raises an `OverflowError` instead of silently truncating the value.
+
 ### Removed
 
 - Removed the undocumented `warnings` argument of `Graph.topological_sorting()`.
