@@ -534,7 +534,45 @@ class CommunityTests(unittest.TestCase):
                 ok = True
                 break
         self.assertTrue(ok)
-        
+
+    def testSpinglassGammaMinus(self):
+        g = Graph.Famous("Zachary")
+        weights = [1 if i % 4 else -1 for i in range(g.ecount())]
+
+        def membership(*args, **kwds):
+            random.seed(42)
+            return g.community_spinglass(*args, **kwds).membership
+
+        kwds = {"weights": weights, "implementation": "negative"}
+        # All arguments up to and including 'implementation'
+        args = (weights, 25, False, 1, 0.01, 0.99, "config", 1, "negative")
+
+        default = membership(**kwds)
+        self.assertEqual(default, membership(gamma_minus=1, **kwds))
+
+        expected = membership(gamma_minus=0, **kwds)
+        self.assertNotEqual(default, expected)
+        self.assertEqual(expected, membership(*args, 0))
+
+        # 'lambda_' is the former name of 'gamma_minus'
+        self.assertEqual(expected, membership(lambda_=0, **kwds))
+        self.assertEqual(expected, membership(*args, lambda_=0))
+
+        # The two names must not be used together, not even with equal values
+        with self.assertRaisesRegex(TypeError, "lambda_"):
+            g.community_spinglass(gamma_minus=1, lambda_=1, **kwds)
+        with self.assertRaisesRegex(TypeError, "lambda_"):
+            g.community_spinglass(*args, 1, lambda_=1)
+
+        # 'lambda_' is accepted only as a keyword argument
+        with self.assertRaises(TypeError):
+            g.community_spinglass(*args, 1, 1)
+
+        for name in ("gamma_minus", "lambda_"):
+            for value in ("1", None):
+                with self.assertRaises(TypeError):
+                    g.community_spinglass(**{name: value}, **kwds)
+
     def testVoronoi(self):
         # Test 1: Two disconnected cliques - should find exactly 2 communities
         g = Graph.Full(5) + Graph.Full(5)  # Two separate complete graphs

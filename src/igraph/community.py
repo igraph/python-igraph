@@ -308,15 +308,13 @@ def _community_spinglass(graph, *args, **kwds):
       original implementation is the default. The other implementation
       is able to take into account negative weights, this can be
       chosen by setting C{implementation} to C{"neg"}
-    @keyword lambda_: the lambda argument of the algorithm, which
-      specifies the balance between the importance of present and missing
-      negatively weighted edges within a community. Smaller values of
-      lambda lead to communities with less negative intra-connectivity.
-      If the argument is zero, the algorithm reduces to a graph coloring
-      algorithm, using the number of spins as colors. This argument is
-      ignored if the original implementation is used. Note the underscore
-      at the end of the argument name; this is due to the fact that
-      lambda is a reserved keyword in Python.
+    @keyword gamma_minus: the resolution parameter for the negatively
+      weighted edges. Smaller values lead to fewer negatively weighted
+      edges within communities. If it is zero and all edge weights are
+      negative, the algorithm reduces to a graph coloring algorithm,
+      using the number of spins as the number of colors. This argument is
+      ignored if the original implementation is used. Its former name,
+      C{lambda_}, is still accepted as a keyword argument.
     @return: an appropriate L{VertexClustering} object.
     """
     membership = GraphBase.community_spinglass(graph, *args, **kwds)
