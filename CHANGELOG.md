@@ -36,7 +36,7 @@
 
 - The `lambda_` argument of `Graph.community_spinglass()` was renamed to
   `gamma_minus`, the name used in the C core. The old name still works as a
-  keyword argument.
+  keyword argument, but it is deprecated.
 
 ### Fixed
 
