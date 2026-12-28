@@ -4033,6 +4033,7 @@ int igraphmodule_PyObject_to_es_t(PyObject *o, igraph_es_t *es, igraph_t *graph,
       eid = -1;
 
       if (igraphmodule_PyObject_to_eid(item, &eid, graph)) {
+        Py_DECREF(item);
         break;
       }
 
