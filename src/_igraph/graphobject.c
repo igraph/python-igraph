@@ -13708,6 +13708,13 @@ PyObject *igraphmodule_Graph_community_spinglass(igraphmodule_GraphObject *self,
         "The 'gamma_minus' argument and its former name 'lambda_' must not be used together.");
       return NULL;
     }
+    /* Stack level 2 refers to the caller of the Python wrapper in community.py.
+     * Python does not show the warning by default if it refers to igraph itself. */
+    if (PyErr_WarnEx(PyExc_DeprecationWarning,
+      "The 'lambda_' argument is deprecated, please use gamma_minus=... instead.", 2
+    )) {
+      return NULL;
+    }
     gamma_minus_o = lambda_o;
   }
 
@@ -19119,8 +19126,8 @@ struct PyMethodDef igraphmodule_Graph_methods[] = {
    "  communities. If it is zero and all edge weights are negative, the\n"
    "  algorithm reduces to a graph coloring algorithm, using the number of\n"
    "  spins as the number of colors. This argument is ignored if the original\n"
-   "  implementation is used. Its former name, C{lambda_}, is still accepted\n"
-   "  as a keyword argument.\n"
+   "  implementation is used. Its former name, C{lambda_}, is deprecated, but\n"
+   "  it is still accepted as a keyword argument.\n"
    "@return: the community membership vector.\n"
   },
   {"community_voronoi", 
