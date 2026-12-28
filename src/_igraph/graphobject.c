@@ -5479,7 +5479,7 @@ PyObject *igraphmodule_Graph_eigenvector_centrality(
   int return_eigenvalue = 0;
   PyObject *res_o;
   igraph_real_t value;
-  igraph_vector_t *weights=0, res;
+  igraph_vector_t *weights = NULL, res;
 
   /* scale is deprecated but kept for backward compatibility reasons */
 
@@ -5499,7 +5499,7 @@ PyObject *igraphmodule_Graph_eigenvector_centrality(
 
   arpack_options = (igraphmodule_ARPACKOptionsObject*)arpack_options_o;
   if (igraph_eigenvector_centrality(&self->g, &res, &value,
-      directed_o,
+      directed_o ? IGRAPH_OUT : IGRAPH_ALL,
       weights, igraphmodule_ARPACKOptions_get(arpack_options))) {
     igraphmodule_handle_igraph_error();
     if (weights) { igraph_vector_destroy(weights); free(weights); }
@@ -16010,7 +16010,8 @@ struct PyMethodDef igraphmodule_Graph_methods[] = {
    "Graphs that are not connected should be decomposed into connected\n"
    "components, and the eigenvector centrality calculated for each separately.\n\n"
    "@param directed: whether to consider edge directions in a directed\n"
-   "  graph. Ignored for undirected graphs.\n"
+   "  graph. If C{False}, directed graphs are treated as undirected. Ignored\n"
+   "  for undirected graphs.\n"
    "@param weights: edge weights given as a list or an edge attribute. If\n"
    "  C{None}, all edges have equal weight.\n"
    "@param return_eigenvalue: whether to return the actual largest\n"
