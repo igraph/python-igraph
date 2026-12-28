@@ -1121,6 +1121,41 @@ int igraphmodule_PyObject_to_real_t(PyObject *object, igraph_real_t *v) {
 
 /**
  * \ingroup python_interface_conversion
+ * \brief Checks whether PyObject_GetIter() can succeed on an object
+ *
+ * PyObject_GetIter() raises a TypeError both when the object is not iterable
+ * and when its __iter__() method raises a TypeError itself. Calling this
+ * function after PyObject_GetIter() failed distinguishes the two cases: only
+ * in the first case should the TypeError be replaced or cleared.
+ *
+ * \param o the Python object
+ * \return true if the object is iterable, i.e. its type implements
+ *         __iter__() (and does not set it to None) or the sequence protocol
+ */
+static igraph_bool_t igraphmodule_i_PyObject_is_iterable(PyObject *o) {
+  PyObject *type = (PyObject *) Py_TYPE(o);
+  PyObject *iter, *exc_type, *exc_value, *exc_traceback;
+  igraph_bool_t disabled;
+
+  if (PyType_GetSlot(Py_TYPE(o), Py_tp_iter) == NULL) {
+    return PySequence_Check(o);
+  }
+
+  /* Setting __iter__ to None in a class explicitly marks its instances as
+   * not iterable, but still fills the tp_iter slot. Look up __iter__ to
+   * detect this. The lookup must not clobber the exception that is usually
+   * pending when this function is called. */
+  PyErr_Fetch(&exc_type, &exc_value, &exc_traceback);
+  iter = PyObject_GetAttrString(type, "__iter__");
+  disabled = (iter == Py_None);
+  Py_XDECREF(iter);
+  PyErr_Restore(exc_type, exc_value, exc_traceback);
+
+  return !disabled;
+}
+
+/**
+ * \ingroup python_interface_conversion
  * \brief Converts a Python object to an igraph \c igraph_vector_t
  * The incoming \c igraph_vector_t should be uninitialized. Raises suitable
  * Python exceptions when needed.
@@ -1209,10 +1244,9 @@ int igraphmodule_PyObject_to_vector_t(PyObject *list, igraph_vector_t *v, igraph
       return 1;
     }
   } else {
-    /* list is not iterable; maybe it's a single number? Propagate any
-     * exception other than the TypeError raised for non-iterable objects,
-     * e.g. one raised by __iter__() itself */
-    if (!PyErr_ExceptionMatches(PyExc_TypeError)) {
+    /* list is not iterable; maybe it's a single number? Propagate the
+     * exception if the object is iterable but __iter__() raised one */
+    if (igraphmodule_i_PyObject_is_iterable(list)) {
       igraph_vector_destroy(v);
       return 1;
     }
@@ -1323,10 +1357,9 @@ int igraphmodule_PyObject_float_to_vector_t(PyObject *list, igraph_vector_t *v) 
       return 1;
     }
   } else {
-    /* list is not iterable; maybe it's a single number? Propagate any
-     * exception other than the TypeError raised for non-iterable objects,
-     * e.g. one raised by __iter__() itself */
-    if (!PyErr_ExceptionMatches(PyExc_TypeError)) {
+    /* list is not iterable; maybe it's a single number? Propagate the
+     * exception if the object is iterable but __iter__() raised one */
+    if (igraphmodule_i_PyObject_is_iterable(list)) {
       igraph_vector_destroy(v);
       return 1;
     }
@@ -1416,7 +1449,7 @@ int igraphmodule_PyObject_to_vector_int_t(PyObject *list, igraph_vector_int_t *v
       }
     } else {
       /* keep exceptions raised by __iter__() itself */
-      if (PyErr_ExceptionMatches(PyExc_TypeError)) {
+      if (!igraphmodule_i_PyObject_is_iterable(list)) {
         PyErr_SetString(PyExc_TypeError, "Sequence or iterable expected.");
       }
       return 1;
@@ -1526,7 +1559,7 @@ int igraphmodule_PyObject_to_vector_bool_t(PyObject *list,
       return 0;
     } else {
       /* keep exceptions raised by __iter__() itself */
-      if (PyErr_ExceptionMatches(PyExc_TypeError)) {
+      if (!igraphmodule_i_PyObject_is_iterable(list)) {
         PyErr_SetString(PyExc_TypeError, "Sequence or iterable expected.");
       }
       return 1;
@@ -3702,7 +3735,7 @@ int igraphmodule_PyObject_to_vid_list(PyObject* o, igraph_vector_int_t* result, 
     iterator = PyObject_GetIter(o);
     if (iterator == NULL) {
       /* keep exceptions raised by __iter__() itself */
-      if (PyErr_ExceptionMatches(PyExc_TypeError)) {
+      if (!igraphmodule_i_PyObject_is_iterable(o)) {
         PyErr_SetString(PyExc_TypeError, "Conversion to vertex sequence failed.");
       }
       return 1;
@@ -4017,7 +4050,7 @@ int igraphmodule_PyObject_to_es_t(PyObject *o, igraph_es_t *es, igraph_t *graph,
 
     if (iterator == NULL) {
       /* keep exceptions raised by __iter__() itself */
-      if (PyErr_ExceptionMatches(PyExc_TypeError)) {
+      if (!igraphmodule_i_PyObject_is_iterable(o)) {
         PyErr_SetString(PyExc_TypeError, "Conversion to edge sequence failed.");
       }
       return 1;
