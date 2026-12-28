@@ -555,6 +555,38 @@ class CentralityTests(unittest.TestCase):
         self.assertAlmostEqual(cent[1] / cent[0], 0.3162, places=3)
         self.assertAlmostEqual(ev, 3.162, places=3)
 
+    def testEigenvectorCentralityDirected(self):
+        # Strongly connected, with a self-loop and a pair of mutual edges
+        edges = [(0, 1), (1, 2), (2, 0), (2, 3), (3, 2), (1, 1)]
+        g = Graph(edges, directed=True)
+        ug = Graph(edges, directed=False)
+
+        for weights in (None, [1, 2, 3, 4, 5, 6]):
+            with self.subTest(weights=weights):
+                # directed=False ignores edge directions
+                expected, expected_ev = ug.eigenvector_centrality(
+                    weights=weights, return_eigenvalue=True
+                )
+                for graph in (g, ug):
+                    cent, ev = graph.eigenvector_centrality(
+                        directed=False, weights=weights, return_eigenvalue=True
+                    )
+                    self.assertAlmostEqual(ev, expected_ev)
+                    for x, y in zip(cent, expected, strict=True):
+                        self.assertAlmostEqual(x, y)
+
+                # directed=True: the centrality of a vertex is proportional to the
+                # sum of the centralities of the vertices pointing to it
+                cent, ev = g.eigenvector_centrality(
+                    directed=True, weights=weights, return_eigenvalue=True
+                )
+                sums = [0.0] * g.vcount()
+                for (source, target), w in zip(edges, weights or [1] * len(edges)):
+                    sums[target] += w * cent[source]
+                for x, y in zip(cent, sums, strict=True):
+                    self.assertAlmostEqual(ev * x, y)
+                self.assertNotAlmostEqual(ev, expected_ev)
+
     def testAuthorityScore(self):
         g = Graph.Tree(15, 2, TREE_IN)
         

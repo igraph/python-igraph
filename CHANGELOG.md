@@ -87,6 +87,9 @@
   given or when `types` was `None`. Fractional weights are no longer truncated
   to integers in the result.
 
+- `Graph.eigenvector_centrality()` always failed with an "Invalid mode" error when
+  called with `directed=False`. It now ignores edge directions, as documented.
+
 - Attribute combination (e.g. in `Graph.simplify()` or
   `Graph.contract_vertices()`) no longer fails with an internal error when an
   attribute name contains non-ASCII characters.
