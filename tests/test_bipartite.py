@@ -242,6 +242,15 @@ class BipartiteTests(unittest.TestCase):
         self.assertTrue("weight" not in g1.edge_attributes())
         self.assertTrue("weight" not in g2.edge_attributes())
 
+    def testBipartiteProjectionErrors(self):
+        g = Graph.Full_Bipartite(2, 2)
+        with self.assertRaises(TypeError):
+            g.bipartite_projection(types=None)
+        with self.assertRaises(TypeError):
+            g.bipartite_projection(types=None, multiplicity=False)
+        with self.assertRaises(TypeError):
+            g.bipartite_projection_size(types=None)
+
     def testIsBipartite(self):
         g = Graph.Star(10)
         self.assertTrue(g.is_bipartite() is True)

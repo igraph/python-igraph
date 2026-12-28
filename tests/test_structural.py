@@ -795,6 +795,13 @@ class MiscTests(unittest.TestCase):
         self.assertEqual(g.assortativity_nominal(types, weights=None), -1.0)
         self.assertEqual(g.assortativity_nominal(types, True, True, None), -1.0)
 
+    def testAssortativityMissingTypes(self):
+        g = Graph.Ring(4)
+        with self.assertRaises(TypeError):
+            g.assortativity(None)
+        with self.assertRaises(TypeError):
+            g.assortativity_nominal(None)
+
     def testTopologicalSorting(self):
         g = Graph(5, [(0, 1), (0, 2), (1, 2), (1, 3), (2, 3)], directed=True)
         self.assertTrue(g.topological_sorting() == [0, 4, 1, 2, 3])
