@@ -1,7 +1,9 @@
+import gc
 import os
 import random
 import tempfile
 import unittest
+import weakref
 
 import igraph
 
@@ -311,6 +313,21 @@ class ExceptionPropagationTests(unittest.TestCase):
         self.assertPropagates(g.neighborhood, RaisingIterable())
         self.assertPropagates(g.delete_edges, RaisingIterable())
         self.assertEqual(4, g.ecount())
+
+    def testEdgeSequenceItemNotLeaked(self):
+        # igraphmodule_PyObject_to_es_t() used to leak the item that could
+        # not be converted to an edge ID
+        class Unconvertible:
+            pass
+
+        g = Graph.Ring(4)
+        item = Unconvertible()
+        ref = weakref.ref(item)
+        with self.assertRaises(TypeError):
+            g.delete_edges([item])
+        del item
+        gc.collect()
+        self.assertIsNone(ref())
 
     def testIntVectorList(self):
         # igraphmodule_PyObject_to_vector_int_list_t()
