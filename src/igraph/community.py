@@ -314,7 +314,8 @@ def _community_spinglass(graph, *args, **kwds):
       negative, the algorithm reduces to a graph coloring algorithm,
       using the number of spins as the number of colors. This argument is
       ignored if the original implementation is used. Its former name,
-      C{lambda_}, is still accepted as a keyword argument.
+      C{lambda_}, is deprecated, but it is still accepted as a keyword
+      argument.
     @return: an appropriate L{VertexClustering} object.
     """
     membership = GraphBase.community_spinglass(graph, *args, **kwds)

@@ -554,9 +554,13 @@ class CommunityTests(unittest.TestCase):
         self.assertNotEqual(default, expected)
         self.assertEqual(expected, membership(*args, 0))
 
-        # 'lambda_' is the former name of 'gamma_minus'
-        self.assertEqual(expected, membership(lambda_=0, **kwds))
-        self.assertEqual(expected, membership(*args, lambda_=0))
+        # 'lambda_' is the deprecated former name of 'gamma_minus'
+        with self.assertWarnsRegex(DeprecationWarning, "lambda_") as cm:
+            self.assertEqual(expected, membership(lambda_=0, **kwds))
+        # The warning must refer to the caller, otherwise it is hidden by default
+        self.assertEqual(__file__, cm.filename)
+        with self.assertWarnsRegex(DeprecationWarning, "lambda_"):
+            self.assertEqual(expected, membership(*args, lambda_=0))
 
         # The two names must not be used together, not even with equal values
         with self.assertRaisesRegex(TypeError, "lambda_"):
@@ -568,10 +572,11 @@ class CommunityTests(unittest.TestCase):
         with self.assertRaises(TypeError):
             g.community_spinglass(*args, 1, 1)
 
-        for name in ("gamma_minus", "lambda_"):
-            for value in ("1", None):
-                with self.assertRaises(TypeError):
-                    g.community_spinglass(**{name: value}, **kwds)
+        for value in ("1", None):
+            with self.assertRaises(TypeError):
+                g.community_spinglass(gamma_minus=value, **kwds)
+            with self.assertWarns(DeprecationWarning), self.assertRaises(TypeError):
+                g.community_spinglass(lambda_=value, **kwds)
 
     def testVoronoi(self):
         # Test 1: Two disconnected cliques - should find exactly 2 communities
