@@ -13675,11 +13675,13 @@ PyObject *igraphmodule_Graph_community_spinglass(igraphmodule_GraphObject *self,
         PyObject *args, PyObject *kwds) {
   static char *kwlist[] = {"weights", "spins", "parupdate",
       "start_temp", "stop_temp", "cool_fact", "update_rule",
-      "gamma", "implementation", "lambda_", NULL};
+      "gamma", "implementation", "gamma_minus", "lambda_", NULL};
   PyObject *weights_o = Py_None;
   int parupdate_o = 0;
   PyObject *update_rule_o = Py_None;
   PyObject *impl_o = Py_None;
+  PyObject *gamma_minus_o = NULL;
+  PyObject *lambda_o = NULL;
   PyObject *res;
 
   Py_ssize_t spins = 25;
@@ -13689,14 +13691,32 @@ PyObject *igraphmodule_Graph_community_spinglass(igraphmodule_GraphObject *self,
   igraph_spinglass_implementation_t impl = IGRAPH_SPINCOMM_IMP_ORIG;
   igraph_spincomm_update_t update_rule = IGRAPH_SPINCOMM_UPDATE_CONFIG;
   double gamma = 1;
-  double lambda = 1;
-  igraph_vector_t *weights = 0;
+  double gamma_minus = 1;
+  igraph_vector_t *weights = NULL;
   igraph_vector_int_t membership;
 
-  if (!PyArg_ParseTupleAndKeywords(args, kwds, "|OnpdddOdOd", kwlist,
+  if (!PyArg_ParseTupleAndKeywords(args, kwds, "|OnpdddOdOO$O", kwlist,
         &weights_o, &spins, &parupdate_o, &start_temp, &stop_temp,
-        &cool_fact, &update_rule_o, &gamma, &impl_o, &lambda))
+        &cool_fact, &update_rule_o, &gamma, &impl_o, &gamma_minus_o,
+        &lambda_o))
     return NULL;
+
+  /* lambda_ is the former name of gamma_minus, kept for compatibility */
+  if (lambda_o != NULL) {
+    if (gamma_minus_o != NULL) {
+      PyErr_SetString(PyExc_TypeError,
+        "The 'gamma_minus' argument and its former name 'lambda_' must not be used together.");
+      return NULL;
+    }
+    gamma_minus_o = lambda_o;
+  }
+
+  if (gamma_minus_o != NULL) {
+    gamma_minus = PyFloat_AsDouble(gamma_minus_o);
+    if (gamma_minus == -1.0 && PyErr_Occurred()) {
+      return NULL;
+    }
+  }
 
   CHECK_SSIZE_T_RANGE_POSITIVE(spins, "number of spins");
 
@@ -13720,20 +13740,20 @@ PyObject *igraphmodule_Graph_community_spinglass(igraphmodule_GraphObject *self,
   }
 
   if (igraph_community_spinglass(&self->g, weights,
-              0, 0, &membership, 0, spins,
+              NULL, NULL, &membership, NULL, spins,
               parupdate_o,
               start_temp, stop_temp, cool_fact,
-              update_rule, gamma, impl, lambda)) {
+              update_rule, gamma, impl, gamma_minus)) {
     igraphmodule_handle_igraph_error();
     igraph_vector_int_destroy(&membership);
-    if (weights != 0) {
+    if (weights != NULL) {
       igraph_vector_destroy(weights);
       free(weights);
     }
     return NULL;
   }
 
-  if (weights != 0) {
+  if (weights != NULL) {
     igraph_vector_destroy(weights);
     free(weights);
   }
@@ -19051,7 +19071,7 @@ struct PyMethodDef igraphmodule_Graph_methods[] = {
    METH_VARARGS | METH_KEYWORDS,
    "community_spinglass(weights=None, spins=25, parupdate=False, "
    "start_temp=1, stop_temp=0.01, cool_fact=0.99, update_rule=\"config\", "
-   "gamma=1, implementation=\"orig\", lambda_=1)\n--\n\n"
+   "gamma=1, implementation=\"orig\", gamma_minus=1)\n--\n\n"
    "Finds the community structure of the graph according to the spinglass\n"
    "community detection method of Reichardt & Bornholdt.\n\n"
    "@param weights: edge weights to be used. Can be a sequence or iterable or\n"
@@ -19077,13 +19097,13 @@ struct PyMethodDef igraphmodule_Graph_methods[] = {
    "  implementation is the default. The other implementation is able to take\n"
    "  into account negative weights, this can be chosen by setting\n"
    "  C{implementation} to C{\"neg\"}.\n"
-   "@param lambda_: the lambda argument of the algorithm, which specifies the\n"
-   "  balance between the importance of present and missing negatively\n"
-   "  weighted edges within a community. Smaller values of lambda lead\n"
-   "  to communities with less negative intra-connectivity. If the argument\n"
-   "  is zero, the algorithm reduces to a graph coloring algorithm, using\n"
-   "  the number of spins as colors. This argument is ignored if the\n"
-   "  original implementation is used.\n"
+   "@param gamma_minus: the resolution parameter for the negatively weighted\n"
+   "  edges. Smaller values lead to fewer negatively weighted edges within\n"
+   "  communities. If it is zero and all edge weights are negative, the\n"
+   "  algorithm reduces to a graph coloring algorithm, using the number of\n"
+   "  spins as the number of colors. This argument is ignored if the original\n"
+   "  implementation is used. Its former name, C{lambda_}, is still accepted\n"
+   "  as a keyword argument.\n"
    "@return: the community membership vector.\n"
   },
   {"community_voronoi", 
