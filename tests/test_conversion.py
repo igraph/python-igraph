@@ -235,6 +235,25 @@ class RaisingIterable:
         raise ConversionError("__iter__() failed")
 
 
+class IterTypeError(TypeError):
+    pass
+
+
+class TypeErrorIterList(list):
+    """List whose __iter__() raises a TypeError immediately."""
+
+    def __iter__(self):
+        raise IterTypeError("__iter__() failed")
+
+
+class TypeErrorIterable:
+    """Non-sequence iterable whose __iter__() raises a TypeError
+    immediately."""
+
+    def __iter__(self):
+        raise IterTypeError("__iter__() failed")
+
+
 class FailingBool:
     def __bool__(self):
         raise ConversionError("bool() failed")
@@ -314,6 +333,34 @@ class ExceptionPropagationTests(unittest.TestCase):
         self.assertPropagates(g.delete_edges, RaisingIterable())
         self.assertEqual(4, g.ecount())
 
+    def testTypeErrorFromIter(self):
+        # A TypeError raised by __iter__() must not be mistaken for the
+        # TypeError raised for non-iterable objects
+        g = Graph.Ring(4)
+        fd, fname = tempfile.mkstemp(suffix=".gml")
+        os.close(fd)
+        try:
+            cases = [
+                (g.strength, (), {"weights": TypeErrorIterList([1.0] * 4)}),
+                (Graph.Chung_Lu, (TypeErrorIterList([1.0, 1.0]),), {}),
+                (g.write_gml, (fname,), {"ids": TypeErrorIterList([1] * 4)}),
+                (igraph.is_degree_sequence, (TypeErrorIterable(),), {}),
+                (Graph.Lattice, ([3, 3],), {"circular": TypeErrorIterable()}),
+                (g.neighborhood, (TypeErrorIterable(),), {}),
+                (g.delete_edges, (TypeErrorIterable(),), {}),
+            ]
+            for func, args, kwds in cases:
+                with self.assertRaises(IterTypeError):
+                    func(*args, **kwds)
+        finally:
+            os.unlink(fname)
+
+        # Non-iterable objects still get the generic error, and numbers are
+        # still accepted where a single number is allowed
+        with self.assertRaisesRegex(TypeError, "Sequence or iterable expected"):
+            igraph.is_degree_sequence(object())
+        self.assertEqual(1, Graph.Chung_Lu(0.5).vcount())
+
     def testEdgeSequenceItemNotLeaked(self):
         # igraphmodule_PyObject_to_es_t() used to leak the item that could
         # not be converted to an edge ID
@@ -328,6 +375,14 @@ class ExceptionPropagationTests(unittest.TestCase):
         del item
         gc.collect()
         self.assertIsNone(ref())
+
+    def testDisabledIteration(self):
+        # Setting __iter__ to None marks an object as not iterable, so it
+        # is converted as a single number where one is allowed
+        class Number(float):
+            __iter__ = None
+
+        self.assertEqual(1, Graph.Chung_Lu(Number(0.5)).vcount())
 
     def testIntVectorList(self):
         # igraphmodule_PyObject_to_vector_int_list_t()
