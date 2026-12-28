@@ -34,6 +34,10 @@
 - The `steps` argument of `Graph.random_walk()` is now required, as documented.
   Previously, it silently defaulted to 10 when omitted.
 
+- The `lambda_` argument of `Graph.community_spinglass()` was renamed to
+  `gamma_minus`, the name used in the C core. The old name still works as a
+  keyword argument.
+
 ### Fixed
 
 - Functions that read or write files did not release all resources associated
