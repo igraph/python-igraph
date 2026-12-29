@@ -1,3 +1,5 @@
+import warnings
+
 from igraph._igraph import GraphBase
 from igraph.clustering import VertexDendrogram, VertexClustering
 from igraph.utils import deprecated
@@ -456,7 +458,7 @@ def _community_leiden(
     graph,
     objective_function="CPM",
     weights=None,
-    resolution=1.0,
+    resolution=None,
     beta=0.01,
     initial_membership=None,
     n_iterations=2,
@@ -541,10 +543,11 @@ def _community_leiden(
       are not allowed.
     @param resolution: the resolution parameter C{γ} of the objective
       function. Higher resolutions lead to more, smaller communities, while
-      lower resolutions lead to fewer, larger communities. The default of 1
-      is a good starting point for C{"modularity"} and C{"ER"}. With
-      C{"CPM"}, always specify it: the default of 1 is not a good starting
-      point there, the (weighted) density of the graph is.
+      lower resolutions lead to fewer, larger communities. If not given, 1
+      is used, which is a good starting point for C{"modularity"} and
+      C{"ER"}. With C{"CPM"}, it should always be given, and a warning is
+      issued otherwise: a good starting point there is the (weighted)
+      density of the graph.
     @param beta: parameter affecting the randomness in the Leiden
       algorithm. This affects only the refinement step of the algorithm.
     @param initial_membership: if provided, the Leiden algorithm
@@ -595,6 +598,17 @@ def _community_leiden(
 
     if kwds:
         raise TypeError("Unexpected keyword argument.")
+
+    if resolution is None:
+        if objective == "cpm":
+            warnings.warn(
+                "resolution was not given, but the default of 1 is not a good "
+                "starting point for the CPM objective function. Pass it "
+                "explicitly, for example the weighted density of the graph.",
+                UserWarning,
+                stacklevel=2,
+            )
+        resolution = 1.0
 
     if node_weights is None and node_in_weights is None:
         membership, quality = GraphBase._community_leiden_simple(
@@ -667,7 +681,6 @@ def _community_fluid_communities(graph, no_of_communities):
     # Handle directed graphs - the algorithm works on undirected graphs
     # but can accept directed graphs (they are treated as undirected)
     if graph.is_directed():
-        import warnings
         warnings.warn(
             "Directed graphs are treated as undirected in the fluid communities algorithm",
             UserWarning,

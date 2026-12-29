@@ -17,6 +17,11 @@
   which gave a meaningless value. The communities found and the `quality`
   attribute are not affected.
 
+- `Graph.community_leiden()` now issues a warning when the CPM objective
+  function is used without specifying `resolution`. CPM needs a resolution
+  that suits the graph, and the default of 1 is not a good starting point.
+  Pass `resolution` explicitly to avoid the warning.
+
 - Dropped support for Python 3.9 and 3.10 as they have reached their end of
   life. The minimum supported Python version is now 3.11.
 

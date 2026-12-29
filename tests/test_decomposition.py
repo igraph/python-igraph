@@ -1,6 +1,7 @@
 import math
 import random
 import unittest
+import warnings
 
 from igraph import (
     Clustering,
@@ -776,6 +777,29 @@ class CommunityTests(unittest.TestCase):
         )
 
         self.assertRaises(ValueError, g.community_leiden, "foo")
+
+    def testLeidenResolutionWarning(self):
+        g = Graph.Famous("Zachary")
+        ones = [1] * g.vcount()
+
+        # CPM needs a resolution that suits the graph
+        for kwds in ({}, {"objective_function": "cpm"}, {"node_weights": ones}):
+            with self.assertWarnsRegex(UserWarning, "resolution was not given"):
+                cl = g.community_leiden(**kwds)
+            self.assertAlmostEqual(
+                cl.quality,
+                g.community_leiden(resolution=1).quality,
+                places=7,
+            )
+
+        # No warning if the resolution is given or the objective is not CPM
+        with warnings.catch_warnings():
+            warnings.simplefilter("error")
+            g.community_leiden("CPM", resolution=1)
+            g.community_leiden("CPM", resolution=0.1, node_weights=ones)
+            g.community_leiden("modularity")
+            g.community_leiden("ER")
+
 
 class CohesiveBlocksTests(unittest.TestCase):
     def genericTests(self, cbs):
