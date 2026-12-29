@@ -329,6 +329,10 @@ def _community_spinglass(graph, *args, **kwds):
 def _community_voronoi(graph, lengths=None, weights=None, mode="out", radius=None):
     """Finds communities using Voronoi partitioning.
 
+    B{Experimental:} This function is experimental. Its interface is not final
+    yet and may change in any future release without notice. Feedback is
+    welcome.
+
     This function finds communities using a Voronoi partitioning of vertices based
     on the given edge lengths divided by the edge clustering coefficient.
     The generator vertices are chosen to be those with the largest local relative

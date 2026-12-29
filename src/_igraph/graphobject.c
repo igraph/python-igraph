@@ -15266,6 +15266,7 @@ struct PyMethodDef igraphmodule_Graph_methods[] = {
    METH_VARARGS | METH_CLASS | METH_KEYWORDS,
    "Chung_Lu(out, in_=None, loops=True, variant=\"original\")\n--\n\n"
    "Generates a Chung-Lu random graph.\n\n"
+   EXPERIMENTAL_NOTE
    "In the original Chung-Lu model, each pair of vertices M{i} and M{j} is connected\n"
    "with independent probability M{p_{ij} = w_i w_j / S}, where M{w_i} is a weight\n"
    "associated with vertex M{i} and M{S = \\sum_k w_k} is the sum of weights.\n"
@@ -17141,6 +17142,7 @@ struct PyMethodDef igraphmodule_Graph_methods[] = {
    METH_VARARGS | METH_KEYWORDS,
    "fundamental_cycles(start_vid=None, cutoff=None, weights=None)\n--\n\n"
    "Finds a single fundamental cycle basis of the graph\n\n"
+   EXPERIMENTAL_NOTE
    "@param start_vid: when C{None} or negative, a complete fundamental cycle basis is\n"
    "  returned. When it is a vertex or a vertex ID, the fundamental cycles\n"
    "  associated with the BFS tree rooted in that vertex will be returned,\n"
@@ -17156,6 +17158,7 @@ struct PyMethodDef igraphmodule_Graph_methods[] = {
    METH_VARARGS | METH_KEYWORDS,
    "minimum_cycle_basis(cutoff=None, complete=True, use_cycle_order=True, weights=None)\n--\n\n"
    "Computes a minimum cycle basis of the graph\n\n"
+   EXPERIMENTAL_NOTE
    "@param cutoff: when C{None} or negative, a complete minimum cycle basis is returned.\n"
    "  Otherwise only those cycles in the result will be part of some minimum\n"
    "  cycle basis that are of length M{2 * cutoff + 1} or shorter. Cycles\n"
@@ -17178,6 +17181,7 @@ struct PyMethodDef igraphmodule_Graph_methods[] = {
    METH_VARARGS | METH_KEYWORDS,
    "simple_cycles(mode=None, min=-1, max=-1, output=\"vpath\")\n--\n\n"
    "Finds simple cycles in a graph\n\n"
+   EXPERIMENTAL_NOTE
    "@param mode: for directed graphs, specifies how the edge directions\n"
    "  should be taken into account. C{\"all\"} means that the edge directions\n"
    "  must be ignored, C{\"out\"} means that the edges must be oriented away\n"
@@ -17596,6 +17600,7 @@ struct PyMethodDef igraphmodule_Graph_methods[] = {
    "layout_umap(dist=None, weights=None, dim=2, seed=None, min_dist=0.01, epochs=500)\n"
    "--\n\n"
    "Uniform Manifold Approximation and Projection (UMAP).\n\n"
+   EXPERIMENTAL_NOTE
    "This layout is a probabilistic algorithm that places vertices that are connected\n"
    "and have a short distance close by in the embedded space.\n\n"
    "B{Reference}: L McInnes, J Healy, J Melville: UMAP: Uniform Manifold Approximation\n"
@@ -19135,6 +19140,7 @@ struct PyMethodDef igraphmodule_Graph_methods[] = {
     METH_VARARGS | METH_KEYWORDS,
    "community_voronoi(lengths=None, weights=None, mode=\"out\", radius=None)\n--\n\n"
    "Finds communities using Voronoi partitioning.\n\n"
+   EXPERIMENTAL_NOTE
    "This function finds communities using a Voronoi partitioning of vertices based\n"
    "on the given edge lengths divided by the edge clustering coefficient.\n"
    "The generator vertices are chosen to be those with the largest local relative\n"
@@ -19270,6 +19276,7 @@ struct PyMethodDef igraphmodule_Graph_methods[] = {
    "Nearest_Neighbor_Graph(points, k=1, r=-1, metric=\"euclidean\", directed=False)\n--\n\n"
    "Constructs a k nearest neighbor graph of a give point set. Each point is\n"
    "connected to at most k spatial neighbors within a radius of 1.\n\n"
+   EXPERIMENTAL_NOTE
    "@param points: coordinates of the points to use, in an arbitrary number of dimensions\n"
    "@param k: at most how many neighbors to connect to. Pass a negative value to ignore\n"
    "@param r: only neighbors within this radius are considered. Pass a negative value to ignore\n"

@@ -5,15 +5,18 @@
 from contextlib import contextmanager
 
 from collections.abc import MutableMapping
+from functools import wraps
 from itertools import chain
 from warnings import warn
 
+import inspect
 import os
 import tempfile
 
 __all__ = (
     "dbl_epsilon",
     "deprecated",
+    "ExperimentalWarning",
     "multidict",
     "named_temporary_file",
     "numpy_to_contiguous_memoryview",
@@ -29,6 +32,81 @@ def deprecated(message):
     """Prints a warning message related to the deprecation of some igraph
     feature."""
     warn(message, DeprecationWarning, stacklevel=3)
+
+
+class ExperimentalWarning(FutureWarning):
+    """Warning category for the use of experimental igraph functions.
+
+    Experimental functions are marked as such in their documentation. Their
+    interface is not final yet and may change in any future release without
+    notice.
+
+    These warnings are issued only if the C{general.warn_experimental}
+    configuration key is set to C{True}.
+    """
+
+
+def _mark_experimental(owner, name):
+    """Marks a function or method as experimental.
+
+    The function is replaced with a wrapper that issues an
+    L{ExperimentalWarning} when it is called, provided that the
+    C{general.warn_experimental} configuration key is C{True}. Functions
+    implemented in C are supported, too. The note in the docstring has to be
+    added by hand.
+
+    @param owner: the class or module that contains the function
+    @param name: the name of the function in C{owner}
+    """
+    from igraph.configuration import Configuration
+
+    func = getattr(owner, name)
+    is_class = inspect.isclass(owner)
+    is_classmethod = is_class and getattr(func, "__self__", None) is owner
+    is_python = inspect.isfunction(func) or inspect.ismethod(func)
+    full_name = f"{owner.__name__}.{name}" if is_class else name
+    message = (
+        f"{full_name}() is experimental and may change in a future release "
+        "without notice."
+    )
+
+    if is_classmethod:
+        # Do not call func directly, it would ignore subclasses of the owner
+        descriptor = inspect.getattr_static(owner, name)
+
+        def call(cls, *args, **kwds):
+            return descriptor.__get__(None, cls)(*args, **kwds)
+
+    else:
+        call = func
+
+    @wraps(func)
+    def wrapper(*args, **kwds):
+        if Configuration.instance()["general.warn_experimental"]:
+            warn(message, ExperimentalWarning, stacklevel=2)
+        return call(*args, **kwds)
+
+    wrapper.__name__ = name
+    wrapper.__qualname__ = full_name
+
+    if not is_python:
+        # There is no Python source code to refer to. The signatures of methods
+        # implemented in C do not include the first argument, so add it here.
+        del wrapper.__wrapped__
+        wrapper.__module__ = owner.__module__ if is_class else owner.__name__
+        try:
+            params = list(inspect.signature(func).parameters.values())
+        except (TypeError, ValueError):
+            pass  # signature not available
+        else:
+            if is_class:
+                first = "cls" if is_classmethod else "self"
+                params.insert(
+                    0, inspect.Parameter(first, inspect.Parameter.POSITIONAL_ONLY)
+                )
+            wrapper.__signature__ = inspect.Signature(params)
+
+    setattr(owner, name, classmethod(wrapper) if is_classmethod else wrapper)
 
 
 def _is_running_in_ipython():

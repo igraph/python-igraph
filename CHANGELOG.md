@@ -6,6 +6,12 @@
 
 - Added support for Python 3.15.
 
+- Functions that wrap experimental functions of the C core are now marked as
+  experimental in their documentation. Their interface is not final yet and
+  may change in any future release without notice. Set the `warn_experimental`
+  configuration key to `True` to get an `ExperimentalWarning` whenever one of
+  them is called.
+
 ### Changed
 
 - Dropped support for Python 3.9 and 3.10 as they have reached their end of

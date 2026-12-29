@@ -908,7 +908,8 @@ static PyMethodDef igraphmodule_methods[] =
   {"umap_compute_weights", (PyCFunction)igraphmodule_umap_compute_weights,
    METH_VARARGS | METH_KEYWORDS,
    "umap_compute_weights(graph, dist)\n--\n\n"
-   "Compute undirected UMAP weights from directed distance graph.\n"
+   "Compute undirected UMAP weights from directed distance graph.\n\n"
+   EXPERIMENTAL_NOTE
    "UMAP is a layout algorithm that usually takes as input a directed\n"
    "distance graph, for instance a k nearest neighbor graph based on Euclidean\n"
    "distance between points in a vector space. The graph is directed\n"
