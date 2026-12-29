@@ -1049,6 +1049,15 @@ options = {
             "pytest-timeout>=2.1.0",
             "parameterized",
         ],
+        # Dependencies needed for testing on Linux RISC-V; only those that are either
+        # pure Python or have RISC-V wheels as we don't want to compile wheels in CI
+        "test-riscv64": [
+            "cairocffi>=1.2.0",
+            "networkx>=2.5",
+            "pytest>=7.0.1",
+            "pytest-timeout>=2.1.0",
+            "parameterized",
+        ],
         # Dependencies needed for building the documentation
         "doc": [
             "Sphinx>=7.0.0",
