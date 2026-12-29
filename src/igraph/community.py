@@ -469,48 +469,69 @@ def _community_leiden(
 
     The Leiden algorithm is similar to the multilevel (Louvain) algorithm,
     but it is faster, yields higher quality solutions, and guarantees that
-    all communities are connected. It maximizes one of the following
-    objective functions, chosen with C{objective_function}. Here C{A} is the
-    (weighted) adjacency matrix, C{m} is the total edge weight, C{n} is the
-    number of vertices, C{k_i} is the weighted degree of vertex C{i}
-    (C{k_i^out} and C{k_i^in} are its weighted out- and in-degrees),
-    C{gamma} is the resolution parameter, and C{delta(c_i, c_j)} is 1 if
-    vertices C{i} and C{j} are in the same community and 0 otherwise.
+    all communities are connected.
 
-      - C{"modularity"}: generalized modularity, i.e.
-        C{Q = 1/(2m) sum_ij (A_ij - gamma k_i k_j / (2m)) delta(c_i, c_j)}
-        for undirected graphs and
-        C{Q = 1/m sum_ij (A_ij - gamma k_i^out k_j^in / m) delta(c_i, c_j)}
-        for directed graphs. This is the same definition that
-        L{Graph.modularity()} uses; self-loops are taken into account.
-        Edge weights must not be negative.
+    The algorithm maximizes one of three objective functions, selected with
+    C{objective_function}. Note that the default is C{"CPM"}, which requires
+    choosing a C{resolution} that suits the graph: unlike with the other two
+    objective functions, the default C{resolution} of 1 is not a good
+    starting point. Use C{objective_function="modularity"} to maximize
+    modularity.
 
-      - C{"CPM"}: the Constant Potts Model, i.e.
-        C{Q = 1/(2m) sum_ij (A_ij - gamma) delta(c_i, c_j)} for undirected
-        graphs and C{Q = 1/m sum_ij (A_ij - gamma) delta(c_i, c_j)} for
-        directed graphs. Unlike modularity, CPM does not suffer from the
-        resolution limit. Edge weights may be negative.
+      - C{"modularity"}: the modularity of the partition, as computed by
+        L{Graph.modularity()}. Self-loops are taken into account, and so
+        are edge directions in directed graphs. The default C{resolution}
+        of 1 gives ordinary modularity. Edge weights must not be negative.
 
-      - C{"ER"}: an objective based on an Erdős-Rényi null model, i.e. the
-        same as CPM, but with C{gamma} replaced by C{gamma p}, where
-        C{p = 2m / n^2} for undirected graphs and C{p = m / n^2} for
-        directed graphs. C{p} approximates the weighted density of the
-        graph. Edge weights must not be negative.
+      - C{"CPM"}: the Constant Potts Model. Roughly, it looks for
+        communities whose internal edge density is above C{resolution},
+        while the density of edges between communities is below it.
+        C{resolution} must therefore be set to suit the graph. A good
+        starting point is the (weighted) density of the graph, see
+        L{Graph.density()}. Unlike modularity, CPM does not suffer from
+        the resolution limit. Edge weights may be negative. Edge
+        directions have no impact on the result.
 
-    Edge directions are relevant only with the C{"modularity"} objective.
-    With all three objectives, an undirected graph gives the same results
-    as the directed graph obtained by replacing each undirected edge
-    (including self-loops) with a reciprocal pair of directed edges.
+      - C{"ER"}: the same as CPM, except that C{resolution} is measured
+        relative to C{p}, which is approximately the overall (weighted)
+        density of the graph; its exact value is given below. The default
+        C{resolution} of 1 thus looks for communities that are denser than
+        the graph as a whole. This corresponds to using a multigraph
+        Erdős-Rényi G(n,p) null model in place of the one used by
+        modularity. Edge weights must not be negative. Edge directions
+        have no impact on the result.
+
+    The objective functions are defined as follows for undirected graphs::
+
+        modularity:  Q = 1/(2m) sum_ij (A_ij - γ k_i k_j / (2m)) δ(c_i, c_j)
+        CPM:         Q = 1/(2m) sum_ij (A_ij - γ) δ(c_i, c_j)
+        ER:          Q = 1/(2m) sum_ij (A_ij - γ p) δ(c_i, c_j),  p = 2m / n^2
+
+    and for directed graphs::
+
+        modularity:  Q = 1/m sum_ij (A_ij - γ k_i^out k_j^in / m) δ(c_i, c_j)
+        CPM:         Q = 1/m sum_ij (A_ij - γ) δ(c_i, c_j)
+        ER:          Q = 1/m sum_ij (A_ij - γ p) δ(c_i, c_j),  p = m / n^2
+
+    Here C{A} is the (weighted) adjacency matrix, C{m} is the total edge
+    weight, C{n} is the number of vertices, C{k_i} is the weighted degree
+    of vertex C{i} (C{k_i^out} and C{k_i^in} are its weighted out- and
+    in-degrees), C{γ} is the value of C{resolution}, and C{δ(c_i, c_j)} is 1
+    if vertices C{i} and C{j} are in the same community and 0 otherwise. The
+    objective functions are equivalent for an undirected graph and for the
+    directed graph obtained by replacing each edge, including self-loops,
+    with two mutual directed edges.
 
     B{References}
 
       - Traag, V. A., Waltman, L., & van Eck, N. J. (2019). From Louvain
         to Leiden: guaranteeing well-connected communities. I{Scientific
-        Reports}, 9(1), 5233. doi: 10.1038/s41598-019-41695-z
+        Reports}, 9(1), 5233.
+        U{https://doi.org/10.1038/s41598-019-41695-z}
 
       - Traag, V. A., Van Dooren, P., & Nesterov, Y. (2011). Narrow scope
         for resolution-limit-free community detection. I{Physical Review
-        E}, 84, 016114. doi: 10.1103/PhysRevE.84.016114
+        E}, 84, 016114. U{https://doi.org/10.1103/PhysRevE.84.016114}
 
     @param objective_function: the objective function to maximize. Must be
       one of C{"CPM"}, C{"modularity"} or C{"ER"} (case-insensitive). See
@@ -518,9 +539,12 @@ def _community_leiden(
     @param weights: edge weights to be used. Can be a sequence or
       iterable or even an edge attribute name. NaN and infinite weights
       are not allowed.
-    @param resolution: the resolution parameter C{gamma} in the objective
-      functions above. Higher resolutions lead to more smaller communities,
-      while lower resolutions lead to fewer larger communities.
+    @param resolution: the resolution parameter C{γ} of the objective
+      function. Higher resolutions lead to more, smaller communities, while
+      lower resolutions lead to fewer, larger communities. The default of 1
+      is a good starting point for C{"modularity"} and C{"ER"}. With
+      C{"CPM"}, always specify it: the default of 1 is not a good starting
+      point there, the (weighted) density of the graph is.
     @param beta: parameter affecting the randomness in the Leiden
       algorithm. This affects only the refinement step of the algorithm.
     @param initial_membership: if provided, the Leiden algorithm
@@ -531,30 +555,32 @@ def _community_leiden(
       a negative number of iterations will run until an iteration does not
       change the partition. Note that a later iteration might still find an
       improvement even if a single iteration did not change anything.
-    @param node_weights: raw vertex weights (out-weights for directed
-      graphs) to use in place of the ones implied by C{objective_function}.
-      Most users do not need this. When either C{node_weights} or
+    @param node_weights: vertex weights (out-weights for directed graphs)
+      to use in place of the ones implied by C{objective_function}. Most
+      users do not need this. When either C{node_weights} or
       C{node_in_weights} is given, the C{"ER"} objective is not available,
-      and the objective is
-      C{Q = 1/(2m) sum_ij (A_ij - gamma' n_i n_j) delta(c_i, c_j)}
-      (with C{n_i^out n_j^in} and C{1/m} for directed graphs), where
-      C{n_i} are the vertex weights. For C{"CPM"},
-      C{gamma' = gamma}. For C{"modularity"}, C{gamma'} is C{gamma} divided
-      by the sum of the vertex (out-)weights. When this parameter is
-      omitted, the weighted (out-)degrees are used for C{"modularity"}
-      and all ones for C{"CPM"}.
-    @param node_in_weights: raw vertex in-weights for directed graphs, to
-      be used together with C{node_weights}; must not be given for
-      undirected graphs. When it is omitted but C{node_weights} is given,
-      the in-weights are taken to be equal to the out-weights, which
-      ignores edge directions.
+      and the objective function is::
+
+          Q = 1/(2m) sum_ij (A_ij - γ' n_i n_j) δ(c_i, c_j)
+
+      for undirected graphs, where C{n_i} are the vertex weights. Directed
+      graphs use C{n_i^out n_j^in} and C{1/m} instead. For C{"CPM"},
+      C{γ' = γ}. For C{"modularity"}, C{γ'} is C{γ} divided by the sum of
+      the vertex (out-)weights. When this parameter is omitted, the
+      weighted (out-)degrees are used for C{"modularity"} and all ones for
+      C{"CPM"}.
+    @param node_in_weights: vertex in-weights for directed graphs, to be
+      used together with C{node_weights}; must not be given for undirected
+      graphs. When it is omitted but C{node_weights} is given, the
+      in-weights are taken to be equal to the out-weights, which
+      effectively ignores edge directions.
     @return: an appropriate L{VertexClustering} object with an extra attribute
       called C{quality} that stores the value of the objective function
-      optimized by the algorithm. For C{"modularity"}, the C{modularity}
-      attribute of the result is the generalized modularity with the same
-      resolution, so it equals C{quality} unless custom vertex weights are
-      used. For C{"CPM"} and C{"ER"}, it is ordinary modularity with
-      resolution 1.
+      optimized by the algorithm. For the C{"modularity"} objective
+      function, the C{modularity} attribute of the result is the generalized
+      modularity with the same resolution, so it equals C{quality} unless
+      custom vertex weights are used. For the C{"CPM"} and C{"ER"} objective
+      functions, it is ordinary modularity with resolution 1.
     """
     objective = objective_function.lower()
     if objective not in ("cpm", "modularity", "er"):
