@@ -50,5 +50,13 @@
 #define ATTRIBUTE_TYPE_VERTEX 1
 #define ATTRIBUTE_TYPE_EDGE 2
 
+/* Note for the docstrings of functions that wrap experimental functions of the
+ * C core. Put it after the summary line. These functions must also be listed in
+ * _EXPERIMENTAL_FUNCTIONS in src/igraph/__init__.py */
+#define EXPERIMENTAL_NOTE \
+  "B{Experimental:} This function is experimental. Its interface is not final\n" \
+  "yet and may change in any future release without notice. Feedback is\n" \
+  "welcome.\n\n"
+
 PyObject* igraphmodule_unimplemented(PyObject* self, PyObject* args, PyObject* kwds);
 #endif

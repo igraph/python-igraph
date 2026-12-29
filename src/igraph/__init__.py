@@ -261,6 +261,8 @@ from igraph.structural import (
 )
 from igraph.summary import GraphSummary, summary
 from igraph.utils import (
+    ExperimentalWarning,
+    _mark_experimental,
     deprecated,
     numpy_to_contiguous_memoryview,
     rescale,
@@ -1027,6 +1029,38 @@ Graph.layout_sphere = _3d_version_for(Graph.layout_circle)
 
 
 ##############################################################
+# Experimental functions
+#
+# A function is experimental if it wraps an experimental function of the C
+# core, i.e. one that is declared with IGRAPH_EXPERIMENTAL in the headers of
+# the C core. To mark a function as experimental:
+#
+# 1. List it below, together with the experimental C functions that it calls.
+# 2. Add the note to its docstring, after the summary. Use the
+#    EXPERIMENTAL_NOTE macro in functions implemented in C, and copy the text
+#    of the macro into docstrings written in Python.
+#
+# Remove both when the C functions are not experimental anymore.
+# tests/test_experimental.py checks that the list, the docstrings and the
+# headers of the C core are consistent.
+_EXPERIMENTAL_FUNCTIONS = {
+    "Graph.Chung_Lu": ("igraph_chung_lu_game",),
+    "Graph.Nearest_Neighbor_Graph": ("igraph_nearest_neighbor_graph",),
+    "Graph.community_voronoi": ("igraph_community_voronoi",),
+    "Graph.fundamental_cycles": ("igraph_fundamental_cycles",),
+    "Graph.layout_umap": ("igraph_layout_umap", "igraph_layout_umap_3d"),
+    "Graph.minimum_cycle_basis": ("igraph_minimum_cycle_basis",),
+    "Graph.simple_cycles": ("igraph_simple_cycles",),
+    "umap_compute_weights": ("igraph_layout_umap_compute_weights",),
+}
+for name in _EXPERIMENTAL_FUNCTIONS:
+    if name.startswith("Graph."):
+        _mark_experimental(Graph, name[len("Graph.") :])
+    else:
+        _mark_experimental(sys.modules[__name__], name)
+
+
+##############################################################
 # Auxiliary global functions
 def get_include():
     """Returns the folder that contains the C API headers of the Python
@@ -1161,6 +1195,7 @@ del (
     _connected_components,
     _add_proxy_methods,
     _rewire,
+    _mark_experimental,
 )
 
 # Re-export from _igraph for API docs
@@ -1182,6 +1217,7 @@ __all__ = (
     "DyadCensus",
     "Edge",
     "EdgeSeq",
+    "ExperimentalWarning",
     "FittedPowerLaw",
     "Flow",
     "GradientPalette",

@@ -28,3 +28,18 @@ It is possible to keep multiple configuration files in nonstandard locations by 
 
    import igraph as ig
    ig.config.load("/path/to/config/file")
+
+Experimental functions
+======================
+
+Some functions are marked as *experimental* in their documentation. These wrap functions of the C core of |igraph| that are still experimental. Their interface is not final yet and may change in any future release without notice. Feedback about them is particularly welcome.
+
+Experimental functions issue no warning by default. To get an :class:`ExperimentalWarning` whenever one of them is called, turn on the ``warn_experimental`` option:
+
+.. code-block:: python
+
+    import igraph as ig
+
+    ig.config["warn_experimental"] = True
+
+To turn these warnings into errors, for example in a test suite, also use ``warnings.simplefilter("error", ig.ExperimentalWarning)``.

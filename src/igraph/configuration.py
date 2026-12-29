@@ -76,6 +76,10 @@ class Configuration:
           C{IPythonShell, ClassicPythonShell}. This is the default, by the way.
         - B{verbose}: whether L{igraph} should talk more than really necessary.
           For instance, if set to C{True}, some functions display progress bars.
+        - B{warn_experimental}: whether to issue an L{ExperimentalWarning}
+          when an experimental function is called. Experimental functions are
+          marked in their documentation; their interface may change in any
+          future release without notice. Default: C{False}.
 
     Plotting settings
     -----------------
@@ -171,6 +175,7 @@ class Configuration:
     _definitions = {
         "general.shells": {"default": "IPythonShell,ClassicPythonShell"},
         "general.verbose": {"default": True, "type": "boolean"},
+        "general.warn_experimental": {"default": False, "type": "boolean"},
         "plotting.backend": {"default": "cairo"},
         "plotting.layout": {"default": "auto"},
         "plotting.mark_groups": {"default": False, "type": "boolean"},
