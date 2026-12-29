@@ -8776,13 +8776,8 @@ PyObject *igraphmodule_Graph_layout_lgl(igraphmodule_GraphObject * self,
   PyObject *result_o, *root_o = Py_None;
   Py_ssize_t maxiter = 150;
   igraph_int_t proot = -1;
-  double maxdelta, area, coolexp, repulserad, cellsize;
-
-  maxdelta = igraph_vcount(&self->g);
-  area = -1;
-  coolexp = 1.5;
-  repulserad = -1;
-  cellsize = -1;
+  double maxdelta = -1, area = -1, coolexp = 1.5, repulserad = -1, cellsize = -1;
+  double vcount, edge_length;
 
   if (!PyArg_ParseTupleAndKeywords(args, kwds, "|ndddddO", kwlist,
                                    &maxiter, &maxdelta, &area, &coolexp,
@@ -8791,12 +8786,24 @@ PyObject *igraphmodule_Graph_layout_lgl(igraphmodule_GraphObject * self,
 
   CHECK_SSIZE_T_RANGE_POSITIVE(maxiter, "maximum number of iterations");
 
-  if (area <= 0)
-    area = igraph_vcount(&self->g)*igraph_vcount(&self->g);
-  if (repulserad <= 0)
-    repulserad = area*igraph_vcount(&self->g);
-  if (cellsize <= 0)
-    cellsize = sqrt(sqrt(area));
+  vcount = igraph_vcount(&self->g);
+  if (area <= 0) {
+    area = vcount * vcount;
+  }
+
+  /* Compute the remaining defaults from the area so that they stay suitable
+   * when the user changes the area. The null graph may yield NaN here, but the
+   * C core does not use these parameters in that case. */
+  edge_length = sqrt(area / vcount);
+  if (maxdelta <= 0) {
+    maxdelta = 2 * edge_length;
+  }
+  if (repulserad <= 0) {
+    repulserad = area * vcount;
+  }
+  if (cellsize <= 0) {
+    cellsize = 1.5 * edge_length;
+  }
 
   if (igraphmodule_PyObject_to_optional_vid(root_o, &proot, &self->g)) {
     return NULL;
@@ -17471,20 +17478,36 @@ struct PyMethodDef igraphmodule_Graph_methods[] = {
    "layout_lgl(maxiter=150, maxdelta=-1, area=-1, coolexp=1.5, "
    "repulserad=-1, cellsize=-1, root=None)\n--\n\n"
    "Places the vertices on a 2D plane according to the Large Graph Layout.\n\n"
-   "@param maxiter: the number of iterations to perform.\n"
-   "@param maxdelta: the maximum distance to move a vertex in\n"
-   "  an iteration. If negative, defaults to the number of vertices.\n"
-   "@param area: the area of the square on which the vertices\n"
-   "  will be placed. If negative, defaults to the number of vertices\n"
-   "  squared.\n"
+   "This layout works best for large, sparse, connected graphs that are\n"
+   "tree-like or spatial, such as trees, meshes, road networks and power\n"
+   "grids. For dense graphs, or graphs with many high-degree vertices,\n"
+   "compare the result with those of L{layout_fruchterman_reingold} and\n"
+   "L{layout_drl}. Disconnected graphs are not supported.\n\n"
+   "The default values of M{maxdelta}, M{repulserad} and M{cellsize} are\n"
+   "computed from M{area}, so that the scale of the layout can be changed\n"
+   "through M{area} alone. Below, M{n} is the number of vertices, and\n"
+   "M{sqrt(area / n)} is the equilibrium edge length.\n\n"
+   "@param maxiter: the maximum number of iterations to perform for each\n"
+   "  layer of vertices. The running time is roughly proportional to this\n"
+   "  value.\n"
+   "@param maxdelta: the maximum distance to move a vertex in the first\n"
+   "  iteration for each layer. This limit decreases during the iterations.\n"
+   "  Much larger values than the default tend to produce tangled layouts.\n"
+   "  If zero or negative, defaults to M{2 * sqrt(area / n)}.\n"
+   "@param area: the area on which the vertices will initially be placed.\n"
+   "  It determines the scale of the layout. If zero or negative, defaults\n"
+   "  to the number of vertices squared.\n"
    "@param coolexp: the cooling exponent of the simulated annealing.\n"
-   "@param repulserad: determines the radius at which vertex-vertex\n"
-   "  repulsion cancels out attraction of adjacent vertices.\n"
-   "  If negative, defaults to M{area} times the number of vertices.\n"
-   "@param cellsize: the size of the grid cells. When calculating the\n"
-   "  repulsion forces, only vertices in the same or neighboring\n"
-   "  grid cells are taken into account. Defaults to the fourth\n"
-   "  root of M{area}.\n"
+   "@param repulserad: determines the distance at which the repulsion\n"
+   "  between vertices drops to zero, which is the cube root of this value.\n"
+   "  Usually, this parameter has little effect, as M{cellsize} limits the\n"
+   "  range of the repulsion to much shorter distances. If zero or negative,\n"
+   "  defaults to M{area * n}.\n"
+   "@param cellsize: the size of the grid cells. Only vertices closer to\n"
+   "  each other than this distance repel each other. Larger values, up to\n"
+   "  about M{3 * sqrt(area / n)}, can improve the layout of trees, but\n"
+   "  increase the running time. If zero or negative, defaults to\n"
+   "  M{1.5 * sqrt(area / n)}.\n"
    "@param root: the root vertex, this is placed first, its neighbors\n"
    "  in the first iteration, second neighbors in the second,\n"
    "  etc. C{None} means that a random vertex will be chosen.\n"

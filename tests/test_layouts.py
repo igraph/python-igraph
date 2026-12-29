@@ -449,6 +449,30 @@ class LayoutAlgorithmTests(unittest.TestCase):
         lo = g.layout("lgl", root=5)
         self.assertTrue(isinstance(lo, Layout))
 
+        lo = Graph().layout("lgl")
+        self.assertEqual(lo.coords, [])
+
+    def testLGLDefaults(self):
+        def lgl(**kwds):
+            set_random_number_generator(random.Random(42))
+            return g.layout_lgl(**kwds).coords
+
+        g = Graph.Lattice([5, 5], circular=False)
+        self.addCleanup(set_random_number_generator, random)
+
+        # Here sqrt(area / vcount) is 5
+        defaults = {"maxdelta": 10, "area": 625, "repulserad": 15625, "cellsize": 7.5}
+        layout = lgl()
+        self.assertEqual(layout, lgl(**defaults))
+        self.assertEqual(layout, lgl(**dict.fromkeys(defaults, -1)))
+        self.assertNotEqual(layout, lgl(maxdelta=25))
+
+        # The other defaults are computed from the area, sqrt(area / vcount) is 10
+        self.assertEqual(
+            lgl(area=2500),
+            lgl(maxdelta=20, area=2500, repulserad=62500, cellsize=15),
+        )
+
     def testReingoldTilford(self):
         g = Graph.Barabasi(100)
         lo = g.layout("rt")
