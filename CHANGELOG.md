@@ -51,6 +51,8 @@
 
 - `Graph.Establishment()` truncated the vertex type distribution to integers.
 
+- `Graph.Formula()` now interprets `-+` as `->` and `+-+` as `<->` (#919).
+
 - `Graph.layout_umap()` and `umap_compute_weights()` truncated distances and
   weights to integers. Thanks to Demetrios Chiuratto Agourakis @agourakis82
   for fixing this in PR #910!

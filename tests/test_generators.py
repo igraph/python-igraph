@@ -108,6 +108,30 @@ class GeneratorTests(unittest.TestCase):
             self.assertEqual(g.vs["name"], names)
             self.assertEqual(g.get_edgelist(), sorted(edges))
 
+    @parameterized.expand(
+        [
+            ("A -+ B", ["A", "B"], [(0, 1)]),
+            ("A +-+ B", ["A", "B"], [(0, 1), (1, 0)]),
+            ("A +--- B", ["A", "B"], [(1, 0)]),
+            ("A + B", ["A", "B"], [(1, 0)]),
+            (
+                '"this is" +- "a silly" -+ "graph here"',
+                ["this is", "a silly", "graph here"],
+                [(1, 0), (1, 2)],
+            ),
+            (
+                "A:B---+C:D <- E",
+                ["A", "B", "C", "D", "E"],
+                [(0, 2), (0, 3), (1, 2), (1, 3), (4, 2), (4, 3)],
+            ),
+        ]
+    )
+    def testFormulaPlusArrowheads(self, formula, names, edges):
+        g = Graph.Formula(formula)
+        self.assertTrue(g.is_directed())
+        self.assertEqual(g.vs["name"], names)
+        self.assertEqual(g.get_edgelist(), edges)
+
     def testFull(self):
         g = Graph.Full(20, directed=True)
         el = g.get_edgelist()
