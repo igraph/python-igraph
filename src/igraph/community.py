@@ -316,13 +316,37 @@ def _community_spinglass(graph, *args, **kwds):
       ignored if the original implementation is used. Its former name,
       C{lambda_}, is deprecated, but it is still accepted as a keyword
       argument.
-    @return: an appropriate L{VertexClustering} object.
+    @return: an appropriate L{VertexClustering} object. With
+      C{update_rule="config"}, its C{modularity} attribute is the generalized
+      modularity with resolution C{gamma}. With C{update_rule="simple"}, it is
+      ordinary modularity with resolution 1. It is C{None} if there are
+      negative weights, as L{Graph.modularity()} does not support them.
     """
     membership = GraphBase.community_spinglass(graph, *args, **kwds)
-    if "weights" in kwds:
-        modularity_params = {"weights": kwds["weights"]}
-    else:
-        modularity_params = {}
+
+    # Find the arguments needed for the modularity calculation, no matter if
+    # they were given as positional or keyword arguments
+    names = (
+        "weights",
+        "spins",
+        "parupdate",
+        "start_temp",
+        "stop_temp",
+        "cool_fact",
+        "update_rule",
+        "gamma",
+    )
+    params = dict(zip(names, args))
+    params.update(kwds)
+
+    modularity_params = {}
+    if params.get("weights") is not None:
+        modularity_params["weights"] = params["weights"]
+    # The C layer has already validated update_rule. It is case-insensitive, may
+    # be abbreviated, and may be given as an integer, where 0 means "simple".
+    if str(params.get("update_rule")).lower()[:1] not in ("s", "0"):
+        modularity_params["resolution"] = params.get("gamma", 1)
+
     return VertexClustering(graph, membership, modularity_params=modularity_params)
 
 

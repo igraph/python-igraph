@@ -590,6 +590,43 @@ class CommunityTests(unittest.TestCase):
             for name in ("neg", "negative"):
                 g.community_spinglass(implementation=name)
 
+    def testSpinglassModularity(self):
+        random.seed(42)
+
+        g = Graph.Famous("Zachary")
+        weights = [1 + i % 3 for i in range(g.ecount())]
+        g.es["w"] = weights
+
+        def check(cl, **kwds):
+            expected = g.modularity(cl.membership, **kwds)
+            self.assertAlmostEqual(expected, cl.modularity, places=7)
+
+        # With update_rule="config", 'gamma' is the resolution parameter
+        check(g.community_spinglass(cool_fact=0.9))
+        check(g.community_spinglass(cool_fact=0.9, gamma=2), resolution=2)
+        for w in (weights, "w"):
+            check(
+                g.community_spinglass(weights=w, cool_fact=0.9, gamma=2),
+                weights=weights,
+                resolution=2,
+            )
+
+        # With update_rule="simple", ordinary modularity is reported
+        for rule in ("simple", "SIMPLE"):
+            check(
+                g.community_spinglass(
+                    weights=weights, cool_fact=0.9, update_rule=rule, gamma=2
+                ),
+                weights=weights,
+            )
+
+        # Positional arguments
+        args = (weights, 25, False, 1, 0.01, 0.9)
+        check(
+            g.community_spinglass(*args, "config", 2), weights=weights, resolution=2
+        )
+        check(g.community_spinglass(*args, "simple", 2), weights=weights)
+
     def testVoronoi(self):
         # Test 1: Two disconnected cliques - should find exactly 2 communities
         g = Graph.Full(5) + Graph.Full(5)  # Two separate complete graphs
