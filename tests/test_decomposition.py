@@ -282,7 +282,8 @@ class CommunityTests(unittest.TestCase):
         g = Graph.Full(5) + Graph.Full(5)
         g.add_edges([(0, 5)])
         
-        # Test basic functionality - should find 2 communities
+        # The two cliques are the only possible result here, regardless of the
+        # random choices made by the algorithm
         cl = g.community_fluid_communities(2)
         self.assertEqual(len(set(cl.membership)), 2)
         self.assertMembershipsEqual(cl, [0, 0, 0, 0, 0, 1, 1, 1, 1, 1])
@@ -290,10 +291,19 @@ class CommunityTests(unittest.TestCase):
         # Test with 3 cliques
         g = Graph.Full(4) + Graph.Full(4) + Graph.Full(4)
         g += [(0, 4), (4, 8)]  # Connect the cliques
-        cl = g.community_fluid_communities(3)
-        self.assertEqual(len(set(cl.membership)), 3)
-        self.assertMembershipsEqual(cl, [0, 0, 0, 0, 1, 1, 1, 1, 2, 2, 2, 2])
-        
+
+        # The algorithm is randomized and may also converge to other partitions.
+        # The three cliques are found in about 73% of runs, so the chance of not
+        # finding them in any of 20 runs is negligible (less than 1e-11).
+        memberships = []
+        for _ in range(20):
+            cl = g.community_fluid_communities(3)
+            self.assertEqual(len(set(cl.membership)), 3)
+            memberships.append(self.reindexMembership(cl.membership))
+        self.assertIn(
+            self.reindexMembership([0, 0, 0, 0, 1, 1, 1, 1, 2, 2, 2, 2]), memberships
+        )
+
         # Test error conditions
         # Number of communities must be positive
         with self.assertRaises(Exception):
@@ -319,9 +329,8 @@ class CommunityTests(unittest.TestCase):
         self.assertEqual(len(set(cl.membership)), 1)
         self.assertEqual(cl.membership, [0, 0, 0])
         
-        # Test deterministic behavior on simple structure
-        # Note: Fluid communities can be non-deterministic due to randomization,
-        # but on very simple structures it should be consistent
+        # Test with a path graph. The partition depends on random choices, but
+        # the number of communities does not.
         g_path = Graph([(0, 1), (1, 2), (2, 3), (3, 4), (4, 5)])
         cl = g_path.community_fluid_communities(2)
         self.assertEqual(len(set(cl.membership)), 2)
