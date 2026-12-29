@@ -570,6 +570,20 @@ int igraphmodule_PyObject_to_community_comparison_t(PyObject *o,
 
 /**
  * \ingroup python_interface_conversion
+ * \brief Converts a Python object to an igraph \c igraph_leiden_objective_t
+ */
+int igraphmodule_PyObject_to_leiden_objective_t(PyObject *o,
+                  igraph_leiden_objective_t *result) {
+  static igraphmodule_enum_translation_table_entry_t leiden_objective_tt[] = {
+        {"modularity", IGRAPH_LEIDEN_OBJECTIVE_MODULARITY},
+        {"cpm", IGRAPH_LEIDEN_OBJECTIVE_CPM},
+        {NULL, 0}
+    };
+  TRANSLATE_ENUM_STRICTLY_WITH(leiden_objective_tt);
+}
+
+/**
+ * \ingroup python_interface_conversion
  * \brief Converts a Python object to an igraph \c igraph_degseq_t
  */
 int igraphmodule_PyObject_to_degseq_t(PyObject *o,

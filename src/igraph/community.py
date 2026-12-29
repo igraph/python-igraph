@@ -467,41 +467,89 @@ def _community_leiden(
     """Finds the community structure of the graph using the Leiden
     algorithm of Traag, van Eck & Waltman.
 
-    B{Reference}: Traag, V. A., Waltman, L., & van Eck, N. J. (2019). From Louvain
-    to Leiden: guaranteeing well-connected communities. I{Scientific Reports},
-    9(1), 5233. doi: 10.1038/s41598-019-41695-z
+    The Leiden algorithm is similar to the multilevel (Louvain) algorithm,
+    but it is faster, yields higher quality solutions, and guarantees that
+    all communities are connected. It maximizes one of the following
+    objective functions, chosen with C{objective_function}. Here C{A} is the
+    (weighted) adjacency matrix, C{m} is the total edge weight, C{n} is the
+    number of vertices, C{k_i} is the weighted degree of vertex C{i}
+    (C{k_i^out} and C{k_i^in} are its weighted out- and in-degrees),
+    C{gamma} is the resolution parameter, and C{delta(c_i, c_j)} is 1 if
+    vertices C{i} and C{j} are in the same community and 0 otherwise.
 
-    @param objective_function: whether to use the Constant Potts
-      Model (CPM) or modularity. Must be either C{"CPM"} or C{"modularity"}.
+      - C{"modularity"}: generalized modularity, i.e.
+        C{Q = 1/(2m) sum_ij (A_ij - gamma k_i k_j / (2m)) delta(c_i, c_j)}
+        for undirected graphs and
+        C{Q = 1/m sum_ij (A_ij - gamma k_i^out k_j^in / m) delta(c_i, c_j)}
+        for directed graphs. This is the same definition that
+        L{Graph.modularity()} uses; self-loops are taken into account.
+        Edge weights must not be negative.
+
+      - C{"CPM"}: the Constant Potts Model, i.e.
+        C{Q = 1/(2m) sum_ij (A_ij - gamma) delta(c_i, c_j)} for undirected
+        graphs and C{Q = 1/m sum_ij (A_ij - gamma) delta(c_i, c_j)} for
+        directed graphs. Unlike modularity, CPM does not suffer from the
+        resolution limit. Edge weights may be negative.
+
+    Edge directions are relevant only with the C{"modularity"} objective.
+    With both objectives, an undirected graph gives the same results
+    as the directed graph obtained by replacing each undirected edge
+    (including self-loops) with a reciprocal pair of directed edges.
+
+    B{References}
+
+      - Traag, V. A., Waltman, L., & van Eck, N. J. (2019). From Louvain
+        to Leiden: guaranteeing well-connected communities. I{Scientific
+        Reports}, 9(1), 5233. doi: 10.1038/s41598-019-41695-z
+
+      - Traag, V. A., Van Dooren, P., & Nesterov, Y. (2011). Narrow scope
+        for resolution-limit-free community detection. I{Physical Review
+        E}, 84, 016114. doi: 10.1103/PhysRevE.84.016114
+
+    @param objective_function: the objective function to maximize. Must be
+      C{"CPM"} or C{"modularity"} (case-insensitive). See above for their
+      definitions.
     @param weights: edge weights to be used. Can be a sequence or
-      iterable or even an edge attribute name.
-    @param resolution: the resolution parameter to use. Higher resolutions
-      lead to more smaller communities, while lower resolutions lead to fewer
-      larger communities.
+      iterable or even an edge attribute name. NaN and infinite weights
+      are not allowed.
+    @param resolution: the resolution parameter C{gamma} in the objective
+      functions above. Higher resolutions lead to more smaller communities,
+      while lower resolutions lead to fewer larger communities.
     @param beta: parameter affecting the randomness in the Leiden
       algorithm. This affects only the refinement step of the algorithm.
     @param initial_membership: if provided, the Leiden algorithm
       will try to improve this provided membership. If no argument is
-      provided, the aglorithm simply starts from the singleton partition.
+      provided, the algorithm simply starts from the singleton partition.
     @param n_iterations: the number of iterations to iterate the Leiden
       algorithm. Each iteration may improve the partition further. Using
-      a negative number of iterations will run until a stable iteration is
-      encountered (i.e. the quality was not increased during that
-      iteration).
-    @param node_weights: the node weights used in the Leiden algorithm.
-      If this is not provided, it will be automatically determined on the
-      basis of whether you want to use CPM or modularity. If you do provide
-      this, please make sure that you understand what you are doing.
-    @param node_in_weights: the inbound node weights used in the directed
-      variant of the Leiden algorithm. If this is not provided, it will be
-      automatically determined on the basis of whether you want to use CPM or
-      modularity. If you do provide this, please make sure that you understand
-      what you are doing.
+      a negative number of iterations will run until an iteration does not
+      change the partition. Note that a later iteration might still find an
+      improvement even if a single iteration did not change anything.
+    @param node_weights: raw vertex weights (out-weights for directed
+      graphs) to use in place of the ones implied by C{objective_function}.
+      Most users do not need this. When either C{node_weights} or
+      C{node_in_weights} is given, the objective is
+      C{Q = 1/(2m) sum_ij (A_ij - gamma' n_i n_j) delta(c_i, c_j)}
+      (with C{n_i^out n_j^in} and C{1/m} for directed graphs), where
+      C{n_i} are the vertex weights. For C{"CPM"},
+      C{gamma' = gamma}. For C{"modularity"}, C{gamma'} is C{gamma} divided
+      by the sum of the vertex (out-)weights. When this parameter is
+      omitted, the weighted (out-)degrees are used for C{"modularity"}
+      and all ones for C{"CPM"}.
+    @param node_in_weights: raw vertex in-weights for directed graphs, to
+      be used together with C{node_weights}; must not be given for
+      undirected graphs. When it is omitted but C{node_weights} is given,
+      the in-weights are taken to be equal to the out-weights, which
+      ignores edge directions.
     @return: an appropriate L{VertexClustering} object with an extra attribute
-      called C{quality} that stores the value of the internal quality function
-      optimized by the algorithm.
+      called C{quality} that stores the value of the objective function
+      optimized by the algorithm. For C{"modularity"}, the C{modularity}
+      attribute of the result is the generalized modularity with the same
+      resolution, so it equals C{quality} unless custom vertex weights are
+      used. For C{"CPM"}, it is ordinary modularity with resolution 1.
     """
-    if objective_function.lower() not in ("cpm", "modularity"):
+    objective = objective_function.lower()
+    if objective not in ("cpm", "modularity"):
         raise ValueError('objective_function must be "CPM" or "modularity".')
 
     if "resolution_parameter" in kwds:
@@ -512,23 +560,36 @@ def _community_leiden(
         resolution = kwds.pop("resolution_parameter")
 
     if kwds:
-        raise TypeError("unexpected keyword argument")
+        raise TypeError("Unexpected keyword argument.")
 
-    membership, quality = GraphBase.community_leiden(
-        graph,
-        edge_weights=weights,
-        node_weights=node_weights,
-        node_in_weights=node_in_weights,
-        resolution=resolution,
-        normalize_resolution=(objective_function == "modularity"),
-        beta=beta,
-        initial_membership=initial_membership,
-        n_iterations=n_iterations,
-    )
+    if node_weights is None and node_in_weights is None:
+        membership, quality = GraphBase._community_leiden_simple(
+            graph,
+            weights=weights,
+            objective=objective,
+            resolution=resolution,
+            beta=beta,
+            initial_membership=initial_membership,
+            n_iterations=n_iterations,
+        )
+    else:
+        membership, quality = GraphBase.community_leiden(
+            graph,
+            edge_weights=weights,
+            node_weights=node_weights,
+            node_in_weights=node_in_weights,
+            resolution=resolution,
+            normalize_resolution=(objective == "modularity"),
+            beta=beta,
+            initial_membership=initial_membership,
+            n_iterations=n_iterations,
+        )
 
     params = {"quality": quality}
 
-    modularity_params = {"resolution": resolution}
+    modularity_params = {}
+    if objective == "modularity":
+        modularity_params["resolution"] = resolution
     if weights is not None:
         modularity_params["weights"] = weights
 
