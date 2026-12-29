@@ -6,7 +6,21 @@
 
 - Added support for Python 3.15.
 
+- `Graph.community_leiden()` now supports the `"ER"` objective function,
+  which uses an Erdős-Rényi G(n,p) null model.
+
 ### Changed
+
+- The `modularity` attribute of the result of `Graph.community_leiden()` with
+  `objective_function="CPM"` is now ordinary modularity. Previously, it was
+  computed using the CPM resolution parameter as the modularity resolution,
+  which gave a meaningless value. The communities found and the `quality`
+  attribute are not affected.
+
+- `Graph.community_leiden()` now issues a warning when the CPM objective
+  function is used without specifying `resolution`. CPM needs a resolution
+  that suits the graph, and the default of 1 is not a good starting point.
+  Pass `resolution` explicitly to avoid the warning.
 
 - Dropped support for Python 3.9 and 3.10 as they have reached their end of
   life. The minimum supported Python version is now 3.11.
@@ -42,6 +56,34 @@
 
 - When writing a graph to an already open Python file object, data written to it
   earlier but not flushed yet could end up after the graph in the file.
+
+- `Graph.community_leiden()` with `objective_function="modularity"` is meant to
+  maximize modularity as computed by `Graph.modularity()`, but it ignored
+  self-loops. Self-loops are now taken into account. The reported `quality`
+  changes for graphs with self-loops. The communities found usually stay the
+  same when self-loops carry little weight compared with the other edges of
+  their vertices, and can change otherwise. To get the same communities as
+  before, remove self-loops first with
+  `Graph.simplify(multiple=False, loops=True)`. The reported `quality` is then
+  the modularity of the graph without self-loops. Undirected graphs without
+  self-loops are not affected. (#916)
+
+- `Graph.community_leiden()` with `objective_function="modularity"` accepts
+  directed graphs since version 1.0, but it did not maximize directed
+  modularity: it used out-degrees in place of in-degrees. It now maximizes
+  directed modularity. Results change for directed graphs. To ignore edge
+  directions, convert the graph first with `Graph.as_undirected(mode="each")`.
+
+- `Graph.community_leiden()` used the CPM objective function when
+  `objective_function` was `"modularity"` spelled with any uppercase letter,
+  e.g. `"Modularity"`. Code that used such a spelling will get different
+  results.
+
+- `Graph.community_leiden()` now raises an error for negative edge weights
+  with `objective_function="modularity"`, and for NaN or infinite edge weights
+  with any objective function. Previously, it returned a meaningless result.
+  The `"CPM"` objective function supports negative weights. These checks are
+  not made when `node_weights` or `node_in_weights` is given.
 
 - `Graph.Chung_Lu()` truncated vertex weights to integers.
 

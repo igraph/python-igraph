@@ -13891,7 +13891,7 @@ PyObject *igraphmodule_Graph_community_leiden(igraphmodule_GraphObject *self,
       } else if (igraph_strength(
           &self->g, node_weights, igraph_vss_all(),
           igraph_is_directed(&self->g) ? IGRAPH_OUT : IGRAPH_ALL,
-          IGRAPH_NO_LOOPS, edge_weights)) {
+          IGRAPH_LOOPS_TWICE, edge_weights)) {
         igraphmodule_handle_igraph_error();
         error = -1;
       }
@@ -13933,6 +13933,87 @@ PyObject *igraphmodule_Graph_community_leiden(igraphmodule_GraphObject *self,
   }
 
   return error ? NULL : Py_BuildValue("Nd", res, (double) quality);
+}
+
+/**
+ * Leiden community detection method of Traag, Waltman & van Eck, with a
+ * choice of objective function
+ */
+PyObject *igraphmodule_Graph_community_leiden_simple(igraphmodule_GraphObject *self,
+        PyObject *args, PyObject *kwds) {
+
+  static char *kwlist[] = {"weights", "objective", "resolution", "beta",
+                           "initial_membership", "n_iterations", NULL};
+
+  PyObject *weights_o = Py_None;
+  PyObject *objective_o = Py_None;
+  PyObject *initial_membership_o = Py_None;
+  PyObject *res;
+
+  Py_ssize_t n_iterations = 2;
+  double resolution = 1.0;
+  double beta = 0.01;
+  igraph_leiden_objective_t objective = IGRAPH_LEIDEN_OBJECTIVE_MODULARITY;
+  igraph_vector_t *weights = NULL;
+  igraph_vector_int_t *initial_membership = NULL;
+  igraph_vector_int_t membership;
+  igraph_bool_t start = false;
+  igraph_real_t quality = 0.0;
+
+  if (!PyArg_ParseTupleAndKeywords(args, kwds, "|OOddOn", kwlist,
+        &weights_o, &objective_o, &resolution, &beta, &initial_membership_o,
+        &n_iterations)) {
+    return NULL;
+  }
+
+  if (n_iterations >= 0) {
+    CHECK_SSIZE_T_RANGE(n_iterations, "number of iterations");
+  } else {
+    n_iterations = -1;
+  }
+
+  if (igraphmodule_PyObject_to_leiden_objective_t(objective_o, &objective)) {
+    return NULL;
+  }
+
+  if (igraphmodule_attrib_to_vector_t(weights_o, self, &weights, ATTRIBUTE_TYPE_EDGE)) {
+    return NULL;
+  }
+
+  if (igraphmodule_attrib_to_vector_int_t(initial_membership_o, self,
+        &initial_membership, ATTRIBUTE_TYPE_VERTEX)) {
+    if (weights) { igraph_vector_destroy(weights); free(weights); }
+    return NULL;
+  }
+
+  if (initial_membership) {
+    /* Take over the initial membership vector; it is updated in place. */
+    membership = *initial_membership;
+    free(initial_membership);
+    start = true;
+  } else if (igraph_vector_int_init(&membership, 0)) {
+    igraphmodule_handle_igraph_error();
+    if (weights) { igraph_vector_destroy(weights); free(weights); }
+    return NULL;
+  }
+
+  if (igraph_community_leiden_simple(&self->g, weights, objective, resolution,
+        beta, start, n_iterations, &membership, NULL, &quality)) {
+    igraphmodule_handle_igraph_error();
+    igraph_vector_int_destroy(&membership);
+    if (weights) { igraph_vector_destroy(weights); free(weights); }
+    return NULL;
+  }
+
+  if (weights) { igraph_vector_destroy(weights); free(weights); }
+
+  res = igraphmodule_vector_int_t_to_PyList(&membership);
+  igraph_vector_int_destroy(&membership);
+  if (!res) {
+    return NULL;
+  }
+
+  return Py_BuildValue("Nd", res, (double) quality);
 }
 
  /**
@@ -19143,20 +19224,27 @@ struct PyMethodDef igraphmodule_Graph_methods[] = {
    (PyCFunction) igraphmodule_Graph_community_leiden,
    METH_VARARGS | METH_KEYWORDS,
    "community_leiden(edge_weights=None, node_weights=None, "
-   "resolution=1.0, normalize_resolution=False, beta=0.01, "
-   "initial_membership=None, n_iterations=2)\n--\n\n"
+   "node_in_weights=None, resolution=1.0, normalize_resolution=False, "
+   "beta=0.01, initial_membership=None, n_iterations=2)\n--\n\n"
    "Finds the community structure of the graph using the Leiden algorithm of\n"
-   "Traag, van Eck & Waltman.\n\n"
+   "Traag, van Eck & Waltman, with raw vertex weights.\n\n"
+   "Attention: this function is wrapped in a more convenient syntax in the\n"
+   "derived class L{Graph}. It is advised to use that instead of this version.\n\n"
    "@param edge_weights: edge weights to be used. Can be a sequence or\n"
    "  iterable or even an edge attribute name.\n"
-   "@param node_weights: the node weights used in the Leiden algorithm.\n"
+   "@param node_weights: the vertex weights (out-weights for directed graphs)\n"
+   "  used in the Leiden algorithm. If omitted, all vertex weights are 1,\n"
+   "  unless normalize_resolution is set, see below.\n"
+   "@param node_in_weights: the vertex in-weights for directed graphs. If\n"
+   "  omitted, they are taken to be the same as the out-weights, which\n"
+   "  ignores edge directions. Must not be given for undirected graphs.\n"
    "@param resolution: the resolution parameter to use.\n"
    "  Higher resolutions lead to more smaller communities, while \n"
    "  lower resolutions lead to fewer larger communities.\n"
    "@param normalize_resolution: if set to true, the resolution parameter\n"
-   "  will be divided by the sum of the node weights. If this is not\n"
-   "  supplied, it will default to the node degree, or weighted degree\n"
-   "  in case edge_weights are supplied.\n"
+   "  will be divided by the sum of the vertex weights. If node_weights is\n"
+   "  not supplied in this case, it defaults to the (weighted) degrees,\n"
+   "  out-degrees for directed graphs, with self-loops counted.\n"
    "@param beta: parameter affecting the randomness in the Leiden \n"
    "  algorithm. This affects only the refinement step of the algorithm.\n"
    "@param initial_membership: if provided, the Leiden algorithm\n"
@@ -19167,7 +19255,16 @@ struct PyMethodDef igraphmodule_Graph_methods[] = {
    "  also set this parameter to a negative number, which means that the\n"
    "  algorithm will be iterated until an iteration does not change the\n"
    "  current membership vector any more.\n"
-   "@return: the community membership vector.\n"
+   "@return: a tuple of the community membership vector and the quality\n"
+   "  of the partition.\n"
+  },
+  {"_community_leiden_simple",
+   (PyCFunction) igraphmodule_Graph_community_leiden_simple,
+   METH_VARARGS | METH_KEYWORDS,
+   "_community_leiden_simple(weights=None, objective=\"modularity\", "
+   "resolution=1.0, beta=0.01, initial_membership=None, n_iterations=2)\n--\n\n"
+   "Internal function, undocumented.\n\n"
+   "@see: L{Graph.community_leiden()}\n"
   },
   {"community_walktrap",
    (PyCFunction) igraphmodule_Graph_community_walktrap,
