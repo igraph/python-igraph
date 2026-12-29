@@ -47,7 +47,9 @@ class ExperimentalFunctionTests(unittest.TestCase):
         g = Graph.Ring(5)
         calls = {
             "Graph.Chung_Lu": lambda: Graph.Chung_Lu([1, 1]),
-            "Graph.community_voronoi": g.community_voronoi,
+            # Fixed radius: the automatic radius selection may fail to converge
+            # on cycle graphs on some platforms
+            "Graph.community_voronoi": lambda: g.community_voronoi(radius=1),
             "Graph.layout_umap": g.layout_umap,
             "Graph.simple_cycles": g.simple_cycles,
             "umap_compute_weights": lambda: umap_compute_weights(g, [1] * 5),
