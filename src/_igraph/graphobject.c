@@ -13694,6 +13694,7 @@ PyObject *igraphmodule_Graph_community_spinglass(igraphmodule_GraphObject *self,
   double gamma_minus = 1;
   igraph_vector_t *weights = NULL;
   igraph_vector_int_t membership;
+  igraph_real_t quality;
 
   if (!PyArg_ParseTupleAndKeywords(args, kwds, "|OnpdddOdOO$O", kwlist,
         &weights_o, &spins, &parupdate_o, &start_temp, &stop_temp,
@@ -13747,7 +13748,7 @@ PyObject *igraphmodule_Graph_community_spinglass(igraphmodule_GraphObject *self,
   }
 
   if (igraph_community_spinglass(&self->g, weights,
-              NULL, NULL, &membership, NULL, spins,
+              &quality, NULL, &membership, NULL, spins,
               parupdate_o,
               start_temp, stop_temp, cool_fact,
               update_rule, gamma, impl, gamma_minus)) {
@@ -13767,8 +13768,11 @@ PyObject *igraphmodule_Graph_community_spinglass(igraphmodule_GraphObject *self,
 
   res = igraphmodule_vector_int_t_to_PyList(&membership);
   igraph_vector_int_destroy(&membership);
+  if (!res) {
+    return NULL;
+  }
 
-  return res;
+  return Py_BuildValue("Nd", res, (double) quality);
 }
 
 /**
@@ -19128,7 +19132,8 @@ struct PyMethodDef igraphmodule_Graph_methods[] = {
    "  spins as the number of colors. This argument is ignored if the original\n"
    "  implementation is used. Its former name, C{lambda_}, is deprecated, but\n"
    "  it is still accepted as a keyword argument.\n"
-   "@return: the community membership vector.\n"
+   "@return: a tuple of the community membership vector and the quality\n"
+   "  of the partition, i.e. the value of the objective function.\n"
   },
   {"community_voronoi", 
     (PyCFunction) igraphmodule_Graph_community_voronoi, 

@@ -316,13 +316,16 @@ def _community_spinglass(graph, *args, **kwds):
       ignored if the original implementation is used. Its former name,
       C{lambda_}, is deprecated, but it is still accepted as a keyword
       argument.
-    @return: an appropriate L{VertexClustering} object. With
-      C{update_rule="config"}, its C{modularity} attribute is the generalized
-      modularity with resolution C{gamma}. With C{update_rule="simple"}, it is
-      ordinary modularity with resolution 1. It is C{None} if there are
-      negative weights, as L{Graph.modularity()} does not support them.
+    @return: an appropriate L{VertexClustering} object with an extra attribute
+      called C{quality} that stores the value of the objective function
+      optimized by the algorithm. With C{update_rule="config"}, the
+      C{modularity} attribute of the result is the generalized modularity with
+      resolution C{gamma}, so it equals C{quality}, unless there are negative
+      weights. With C{update_rule="simple"}, it is ordinary modularity with
+      resolution 1. It is C{None} if there are negative weights, as
+      L{Graph.modularity()} does not support them.
     """
-    membership = GraphBase.community_spinglass(graph, *args, **kwds)
+    membership, quality = GraphBase.community_spinglass(graph, *args, **kwds)
 
     # Find the arguments needed for the modularity calculation, no matter if
     # they were given as positional or keyword arguments
@@ -347,7 +350,12 @@ def _community_spinglass(graph, *args, **kwds):
     if str(params.get("update_rule")).lower()[:1] not in ("s", "0"):
         modularity_params["resolution"] = params.get("gamma", 1)
 
-    return VertexClustering(graph, membership, modularity_params=modularity_params)
+    return VertexClustering(
+        graph,
+        membership,
+        params={"quality": quality},
+        modularity_params=modularity_params,
+    )
 
 
 def _community_voronoi(graph, lengths=None, weights=None, mode="out", radius=None):

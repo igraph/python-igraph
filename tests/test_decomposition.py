@@ -627,6 +627,84 @@ class CommunityTests(unittest.TestCase):
         )
         check(g.community_spinglass(*args, "simple", 2), weights=weights)
 
+    def testSpinglassQuality(self):
+        random.seed(42)
+
+        g = Graph.Famous("Zachary")
+        weights = [1 + i % 3 for i in range(g.ecount())]
+        signed = [1 if i % 4 else -1 for i in range(g.ecount())]
+
+        # The equalities below hold for any partition, not only for the best one,
+        # so use fast cooling
+        kwds = {"cool_fact": 0.9}
+
+        # With update_rule="config", the objective is generalized modularity
+        for implementation in ("original", "negative"):
+            for w in (None, weights):
+                for gamma in (1, 2):
+                    cl = g.community_spinglass(
+                        weights=w, gamma=gamma, implementation=implementation, **kwds
+                    )
+                    self.assertAlmostEqual(
+                        cl.quality,
+                        g.modularity(cl.membership, weights=w, resolution=gamma),
+                        places=7,
+                    )
+                    self.assertAlmostEqual(cl.quality, cl.modularity, places=7)
+
+        # Directed modularity is used for directed graphs
+        dg = g.copy()
+        dg.to_directed("acyclic")
+        cl = dg.community_spinglass(
+            weights=weights, implementation="negative", **kwds
+        )
+        self.assertAlmostEqual(
+            cl.quality, dg.modularity(cl.membership, weights=weights), places=7
+        )
+        self.assertAlmostEqual(cl.quality, cl.modularity, places=7)
+
+        # With update_rule="simple", the null model is an Erdos-Renyi graph
+        n, m = g.vcount(), sum(weights)
+        p = 2 * m / (n * (n - 1))
+        for gamma in (1, 2):
+            cl = g.community_spinglass(
+                weights=weights, update_rule="simple", gamma=gamma, **kwds
+            )
+            internal = sum(
+                w
+                for e, w in zip(g.es, weights)
+                if cl.membership[e.source] == cl.membership[e.target]
+            )
+            pairs = sum(size * (size - 1) for size in cl.sizes())
+            self.assertAlmostEqual(
+                cl.quality, (2 * internal - gamma * p * pairs) / (2 * m), places=7
+            )
+
+        # Negative weights
+        cl = g.community_spinglass(
+            weights=signed,
+            implementation="negative",
+            gamma=1.5,
+            gamma_minus=0.5,
+            **kwds,
+        )
+        pos = [max(w, 0) for w in signed]
+        neg = [max(-w, 0) for w in signed]
+        q_pos = g.modularity(cl.membership, weights=pos, resolution=1.5)
+        q_neg = g.modularity(cl.membership, weights=neg, resolution=0.5)
+        self.assertAlmostEqual(
+            cl.quality,
+            (sum(pos) * q_pos - sum(neg) * q_neg) / (sum(pos) + sum(neg)),
+            places=7,
+        )
+        self.assertIsNone(cl.modularity)
+
+        # Trivial cases
+        for n in (0, 1):
+            cl = Graph(n).community_spinglass()
+            self.assertEqual([0] * n, cl.membership)
+            self.assertTrue(math.isnan(cl.quality))
+
     def testVoronoi(self):
         # Test 1: Two disconnected cliques - should find exactly 2 communities
         g = Graph.Full(5) + Graph.Full(5)  # Two separate complete graphs
