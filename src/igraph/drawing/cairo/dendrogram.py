@@ -180,26 +180,28 @@ class CairoDendrogramDrawer(AbstractCairoDrawer):
         maxw = max(e[0] for e in item_boxes)
         maxh = max(e[1] for e in item_boxes)
 
-        # w, h: width and height of the area containing the dendrogram
-        # tree without the items.
-        # delta_x, delta_y: displacement of the dendrogram tree
+        # The dendrogram tree without the items is placed between delta_x and
+        # width horizontally, and between delta_y and height vertically.
         width, height = float(bbox.width), float(bbox.height)
         delta_x, delta_y = 0, 0
-        if horiz:
+        if orientation == "lr":
+            delta_x = maxw
+        elif orientation == "rl":
             width -= maxw
-            if orientation == "lr":
-                delta_x = maxw
+        elif orientation == "tb":
+            delta_y = maxh
         else:
             height -= maxh
-            if orientation == "tb":
-                delta_y = maxh
 
+        # Leave space for half of the first and last items
         if horiz:
-            delta_y += font_height / 2.0
+            delta_y = font_height / 2.0
+            height -= delta_y
         else:
-            delta_x += font_height / 2.0
+            delta_x = font_height / 2.0
+            width -= delta_x
         layout.fit_into(
-            (delta_x, delta_y, width - delta_x, height - delta_y),
+            (delta_x, delta_y, width, height),
             keep_aspect_ratio=False,
         )
 

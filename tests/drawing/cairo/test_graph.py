@@ -176,6 +176,27 @@ class DendrogramTestRunner(unittest.TestCase):
                 }[orientation]
                 self.assertGreater(leaf_side, 1.2 * root_side)
 
+    def test_long_labels(self):
+        g = Graph(3)
+        g.vs["label"] = ["Long vertex label"] * 3
+        load_image = find_open_image_png_function()
+
+        for orientation in ("lr", "rl", "tb", "bt"):
+            with self.subTest(orientation=orientation):
+                target = result_image_folder / f"dendrogram_long_{orientation}.png"
+                plot(
+                    VertexDendrogram(g, [(0, 1), (3, 2)]),
+                    target=target,
+                    backend="cairo",
+                    bbox=(200, 200),
+                    margin=20,
+                    orientation=orientation,
+                )
+                ink = 255 - load_image(target)[:, :, :3]
+                # Nothing may be drawn on the margins
+                ink[15:-15, 15:-15] = 0
+                self.assertEqual(0, ink.sum())
+
 
 def suite():
     graph = unittest.defaultTestLoader.loadTestsFromTestCase(GraphTestRunner)
