@@ -491,8 +491,14 @@ def _community_leiden(
         directed graphs. Unlike modularity, CPM does not suffer from the
         resolution limit. Edge weights may be negative.
 
+      - C{"ER"}: an objective based on an Erdős-Rényi null model, i.e. the
+        same as CPM, but with C{gamma} replaced by C{gamma p}, where
+        C{p = 2m / n^2} for undirected graphs and C{p = m / n^2} for
+        directed graphs. C{p} approximates the weighted density of the
+        graph. Edge weights must not be negative.
+
     Edge directions are relevant only with the C{"modularity"} objective.
-    With both objectives, an undirected graph gives the same results
+    With all three objectives, an undirected graph gives the same results
     as the directed graph obtained by replacing each undirected edge
     (including self-loops) with a reciprocal pair of directed edges.
 
@@ -507,8 +513,8 @@ def _community_leiden(
         E}, 84, 016114. doi: 10.1103/PhysRevE.84.016114
 
     @param objective_function: the objective function to maximize. Must be
-      C{"CPM"} or C{"modularity"} (case-insensitive). See above for their
-      definitions.
+      one of C{"CPM"}, C{"modularity"} or C{"ER"} (case-insensitive). See
+      above for their definitions.
     @param weights: edge weights to be used. Can be a sequence or
       iterable or even an edge attribute name. NaN and infinite weights
       are not allowed.
@@ -528,7 +534,8 @@ def _community_leiden(
     @param node_weights: raw vertex weights (out-weights for directed
       graphs) to use in place of the ones implied by C{objective_function}.
       Most users do not need this. When either C{node_weights} or
-      C{node_in_weights} is given, the objective is
+      C{node_in_weights} is given, the C{"ER"} objective is not available,
+      and the objective is
       C{Q = 1/(2m) sum_ij (A_ij - gamma' n_i n_j) delta(c_i, c_j)}
       (with C{n_i^out n_j^in} and C{1/m} for directed graphs), where
       C{n_i} are the vertex weights. For C{"CPM"},
@@ -546,11 +553,12 @@ def _community_leiden(
       optimized by the algorithm. For C{"modularity"}, the C{modularity}
       attribute of the result is the generalized modularity with the same
       resolution, so it equals C{quality} unless custom vertex weights are
-      used. For C{"CPM"}, it is ordinary modularity with resolution 1.
+      used. For C{"CPM"} and C{"ER"}, it is ordinary modularity with
+      resolution 1.
     """
     objective = objective_function.lower()
-    if objective not in ("cpm", "modularity"):
-        raise ValueError('objective_function must be "CPM" or "modularity".')
+    if objective not in ("cpm", "modularity", "er"):
+        raise ValueError('objective_function must be "CPM", "modularity" or "ER".')
 
     if "resolution_parameter" in kwds:
         deprecated(
@@ -573,6 +581,11 @@ def _community_leiden(
             n_iterations=n_iterations,
         )
     else:
+        if objective == "er":
+            raise ValueError(
+                'The "ER" objective function cannot be used with custom '
+                "vertex weights."
+            )
         membership, quality = GraphBase.community_leiden(
             graph,
             edge_weights=weights,

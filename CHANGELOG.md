@@ -6,6 +6,9 @@
 
 - Added support for Python 3.15.
 
+- `Graph.community_leiden()` now supports the `"ER"` objective function,
+  which uses an Erdős-Rényi G(n,p) null model.
+
 ### Changed
 
 - The `modularity` attribute of the result of `Graph.community_leiden()` with

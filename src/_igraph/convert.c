@@ -577,6 +577,7 @@ int igraphmodule_PyObject_to_leiden_objective_t(PyObject *o,
   static igraphmodule_enum_translation_table_entry_t leiden_objective_tt[] = {
         {"modularity", IGRAPH_LEIDEN_OBJECTIVE_MODULARITY},
         {"cpm", IGRAPH_LEIDEN_OBJECTIVE_CPM},
+        {"er", IGRAPH_LEIDEN_OBJECTIVE_ER},
         {NULL, 0}
     };
   TRANSLATE_ENUM_STRICTLY_WITH(leiden_objective_tt);
