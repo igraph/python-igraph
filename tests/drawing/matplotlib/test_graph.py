@@ -2,7 +2,7 @@ import os
 import unittest
 
 
-from igraph import Graph, plot, VertexClustering, Layout
+from igraph import Graph, plot, VertexClustering, VertexDendrogram, Layout
 
 from ...utils import overridden_configuration
 
@@ -290,10 +290,46 @@ class ClusteringTestRunner(unittest.TestCase):
         )
 
 
+@unittest.skipIf(mpl is None, "matplotlib not found, skipping tests")
+class DendrogramTestRunner(unittest.TestCase):
+    def test_orientations(self):
+        # The last merge creates the root, at coordinate 3 or -3 along the
+        # direction of the merges, while leaves are at 0
+        merges = [(0, 1), (2, 3), (4, 5)]
+        labels = ["a", "b", "c", "d"]
+        g = Graph(4)
+        g.vs["label"] = labels
+
+        for orientation, axis, root_pos, label_side in (
+            ("lr", 0, 3, "left"),
+            ("rl", 0, -3, "right"),
+            ("bt", 1, 3, "bottom"),
+            ("tb", 1, -3, "top"),
+        ):
+            with self.subTest(orientation=orientation):
+                plt.close("all")
+                _, ax = plt.subplots()
+                plot(
+                    VertexDendrogram(g, merges),
+                    target=ax,
+                    orientation=orientation,
+                )
+                coords = [xy[axis] for p in ax.patches for xy in p.get_xy()]
+                self.assertEqual({0, root_pos}, {min(coords), max(coords)})
+
+                mpl_axis = ax.yaxis if axis == 0 else ax.xaxis
+                self.assertEqual(label_side, mpl_axis.get_ticks_position())
+                self.assertEqual(
+                    labels, [t.get_text() for t in mpl_axis.get_ticklabels()]
+                )
+        plt.close("all")
+
+
 def suite():
     graph = unittest.defaultTestLoader.loadTestsFromTestCase(GraphTestRunner)
     clustering = unittest.defaultTestLoader.loadTestsFromTestCase(ClusteringTestRunner)
-    return unittest.TestSuite([graph, clustering])
+    dendrogram = unittest.defaultTestLoader.loadTestsFromTestCase(DendrogramTestRunner)
+    return unittest.TestSuite([graph, clustering, dendrogram])
 
 
 def test():

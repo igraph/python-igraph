@@ -106,8 +106,9 @@ class MatplotlibDendrogramDrawer(AbstractDrawer):
                 y += 1
                 layout.append((x, y))
 
-            # Mirror or rotate the layout if necessary
-            if orientation == "bt":
+            # Mirror or rotate the layout if necessary. Note that the Y axis
+            # points upwards in Matplotlib, unlike in Cairo.
+            if orientation == "tb":
                 layout.mirror(1)
         else:
             x, y = 0, 0
@@ -145,10 +146,16 @@ class MatplotlibDendrogramDrawer(AbstractDrawer):
             ax.set_xticks(ticks)
             ax.set_xticklabels(ticklabels)
             ax.set_yticks([])
+            if orientation == "tb":
+                # Leaves are at the top, so their labels should be there as well
+                ax.xaxis.tick_top()
         else:
             ax.set_yticks(ticks)
             ax.set_yticklabels(ticklabels)
             ax.set_xticks([])
+            if orientation == "rl":
+                # Leaves are on the right, so their labels should be there as well
+                ax.yaxis.tick_right()
 
         # Draw dendrogram lines
         # Each path is a U-shaped fork
