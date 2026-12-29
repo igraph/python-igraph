@@ -271,8 +271,59 @@ def _community_edge_betweenness(graph, clusters=None, directed=True, weights=Non
 
 
 def _community_spinglass(graph, *args, **kwds):
-    """Finds the community structure of the graph according to the
-    spinglass community detection method of Reichardt & Bornholdt.
+    """Finds the community structure of the graph by maximizing modularity,
+    or a related objective function, using simulated annealing. This is the
+    spinglass method of Reichardt & Bornholdt.
+
+    The main use of this method is finding communities in graphs that have
+    both positive and negative edge weights. This requires setting
+    C{implementation="neg"}. Without negative weights,
+    L{Graph.community_leiden()} is usually the better choice: it optimizes
+    equivalent objective functions, is much faster, and achieves similar
+    quality.
+
+    The graph must not have self-loops, and at least one edge must have a
+    non-zero weight. Otherwise, the supported inputs depend on
+    C{implementation}:
+
+      - C{"orig"} (the default) supports undirected graphs with non-negative
+        weights. To ignore the edge directions of a directed graph, convert it
+        first with C{Graph.as_undirected(mode="each")}, which keeps all edges
+        and their weights.
+
+      - C{"neg"} supports both undirected and directed graphs, and both
+        positive and negative weights. It supports neither
+        C{update_rule="simple"} nor C{parupdate=True}.
+
+    B{Objective functions}
+
+    In the formulas below, C{A} is the weighted adjacency matrix, C{m} is the
+    total edge weight, C{n} is the number of vertices, C{k_i} is the weighted
+    degree of vertex C{i}, C{γ} is the C{gamma} argument, and C{δ(c_i, c_j)} is
+    1 if vertices C{i} and C{j} are in the same community and 0 otherwise.
+
+      - C{implementation="orig"} with C{update_rule="config"} (the default)
+        maximizes the generalized modularity
+        C{Q = 1/(2m) sum_ij (A_ij - γ k_i k_j / (2m)) δ(c_i, c_j)},
+        as computed by L{Graph.modularity()} with C{resolution=gamma}.
+
+      - C{implementation="orig"} with C{update_rule="simple"} maximizes
+        C{Q = 1/(2m) sum_{i != j} (A_ij - γ p) δ(c_i, c_j)}, where
+        C{p = 2m / (n (n-1))} is the weighted density of the graph.
+
+      - C{implementation="neg"} maximizes
+        C{Q = (m^+ Q^+ - m^- Q^-) / (m^+ + m^-)}. Here C{m^+} and C{Q^+} are
+        the total weight and the generalized modularity of the subgraph of
+        positively weighted edges, with resolution C{gamma}. C{m^-} and
+        C{Q^-} are the same for the negatively weighted edges, using the
+        absolute values of the weights and resolution C{gamma_minus}. For
+        directed graphs, the directed version of modularity is used.
+
+    B{Graph coloring}
+
+    When all edge weights are negative, C{implementation="neg"} with
+    C{gamma_minus=0} searches for a vertex coloring that uses at most C{spins}
+    colors. The coloring is proper if the C{quality} of the result is zero.
 
     B{References}
 
@@ -284,37 +335,43 @@ def _community_spinglass(graph, *args, **kwds):
         with positive and negative links. I{Phys Rev E} 80:036115 (2009).
         U{https://arxiv.org/abs/0811.2329}.
 
+      - Gómez S, Jensen P and Arenas A: Analysis of community structure in
+        networks of correlated data. I{Phys Rev E} 80:016114 (2009).
+        U{https://arxiv.org/abs/0812.3030}.
+
     @keyword weights: edge weights to be used. Can be a sequence or
-      iterable or even an edge attribute name.
-    @keyword spins: integer, the number of spins to use. This is the
-      upper limit for the number of communities. It is not a problem
-      to supply a (reasonably) big number here, in which case some
-      spin states will be unpopulated.
-    @keyword parupdate: whether to update the spins of the vertices in
-      parallel (synchronously) or not
-    @keyword start_temp: the starting temperature
-    @keyword stop_temp: the stop temperature
-    @keyword cool_fact: cooling factor for the simulated annealing
-    @keyword update_rule: specifies the null model of the simulation.
-      Possible values are C{"config"} (a random graph with the same
-      vertex degrees as the input graph) or C{"simple"} (a random
-      graph with the same number of edges)
-    @keyword gamma: the gamma argument of the algorithm, specifying the
-      balance between the importance of present and missing edges
-      within a community. The default value of 1.0 assigns equal
-      importance to both of them.
-    @keyword implementation: currently igraph contains two implementations
-      of the spinglass community detection algorithm. The faster
-      original implementation is the default. The other implementation
-      is able to take into account negative weights, this can be
-      chosen by setting C{implementation} to C{"neg"}
+      iterable or even an edge attribute name. Positive weights favor
+      placing vertices in the same community, negative weights in different
+      ones.
+    @keyword spins: the number of spins, i.e. the maximum number of
+      communities. Must be at least 2. If the result has exactly this many
+      communities, try a larger value. The running time grows with the number
+      of spins.
+    @keyword parupdate: whether to update the spins of all vertices
+      simultaneously instead of one at a time. Not recommended, as it may
+      give poor results and has no significant advantage.
+    @keyword start_temp: the starting temperature of the simulated annealing.
+      It is increased automatically if it is too low.
+    @keyword stop_temp: the temperature at which the annealing stops at the
+      latest. The default is suitable when typical edge weights are around 1.
+      With much smaller weights, decrease it in proportion, otherwise the
+      result will be poor.
+    @keyword cool_fact: the cooling factor of the simulated annealing, between
+      0 and 1. Values closer to 1 may give better results, but take longer.
+    @keyword update_rule: the null model of the objective function, see
+      above. C{"config"} uses random graphs with the same (weighted) vertex
+      degrees as the input graph, and gives modularity. C{"simple"} uses
+      Erdős-Rényi random graphs.
+    @keyword gamma: the resolution parameter. Larger values typically lead to
+      more, smaller communities. With C{implementation="neg"}, it applies only
+      to the positively weighted edges.
+    @keyword implementation: C{"orig"} is the original implementation, which
+      is faster. C{"neg"} supports negative weights and directed graphs. See
+      above for details.
     @keyword gamma_minus: the resolution parameter for the negatively
-      weighted edges. Smaller values lead to fewer negatively weighted
-      edges within communities. If it is zero and all edge weights are
-      negative, the algorithm reduces to a graph coloring algorithm,
-      using the number of spins as the number of colors. This argument is
-      ignored if the original implementation is used. Its former name,
-      C{lambda_}, is deprecated, but it is still accepted as a keyword
+      weighted edges, used only with C{implementation="neg"}. Smaller values
+      lead to fewer negatively weighted edges within communities. Its former
+      name, C{lambda_}, is deprecated, but it is still accepted as a keyword
       argument.
     @return: an appropriate L{VertexClustering} object with an extra attribute
       called C{quality} that stores the value of the objective function
