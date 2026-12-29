@@ -119,6 +119,18 @@
 - Fixed memory corruption in the iterators returned by `Graph.bfsiter()` and
   `Graph.dfsiter()` when vertices were added to the graph during iteration.
 
+- Plotting a dendrogram with the Cairo backend failed with an `AttributeError`
+  when using a vertical orientation (`bottom-top` or `top-bottom`).
+
+- The `bottom-top` and `top-bottom` orientations were swapped when plotting a
+  dendrogram with the Matplotlib backend. With the `top-bottom` and
+  `right-left` orientations, labels are now next to the leaves instead of
+  being on the opposite side.
+
+- When plotting a dendrogram with the Cairo backend and the `left-right` or
+  `top-bottom` orientation, long labels were cut off at the edge of the plot
+  and part of the plot area was left unused.
+
 ### Removed
 
 - Removed the undocumented `warnings` argument of `Graph.topological_sorting()`.
