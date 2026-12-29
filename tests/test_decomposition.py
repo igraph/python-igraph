@@ -1,6 +1,7 @@
 import math
 import random
 import unittest
+import warnings
 
 from igraph import (
     Clustering,
@@ -577,6 +578,17 @@ class CommunityTests(unittest.TestCase):
                 g.community_spinglass(gamma_minus=value, **kwds)
             with self.assertWarns(DeprecationWarning), self.assertRaises(TypeError):
                 g.community_spinglass(lambda_=value, **kwds)
+
+    def testSpinglassImplementationNames(self):
+        # Only the implementation for negative weights supports directed graphs
+        g = Graph.Full(3, directed=True)
+        with warnings.catch_warnings():
+            warnings.simplefilter("error")
+            for name in ("orig", "original"):
+                with self.assertRaises(NotImplementedError):
+                    g.community_spinglass(implementation=name)
+            for name in ("neg", "negative"):
+                g.community_spinglass(implementation=name)
 
     def testVoronoi(self):
         # Test 1: Two disconnected cliques - should find exactly 2 communities

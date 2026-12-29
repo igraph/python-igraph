@@ -788,9 +788,11 @@ int igraphmodule_PyObject_to_shortest_path_algorithm_t(PyObject *o, igraphmodule
  */
 int igraphmodule_PyObject_to_spinglass_implementation_t(PyObject *o, igraph_spinglass_implementation_t *result) {
   static igraphmodule_enum_translation_table_entry_t spinglass_implementation_tt[] = {
+    {"orig", IGRAPH_SPINCOMM_IMP_ORIG},
     {"original", IGRAPH_SPINCOMM_IMP_ORIG},
+    {"neg", IGRAPH_SPINCOMM_IMP_NEG},
     {"negative", IGRAPH_SPINCOMM_IMP_NEG},
-    {0,0}
+    {NULL, 0}
   };
   TRANSLATE_ENUM_WITH(spinglass_implementation_tt);
 }
