@@ -1,14 +1,24 @@
 import random
 import unittest
 
-from igraph import Graph, plot, VertexClustering
+from igraph import Graph, plot, VertexClustering, VertexDendrogram
 
 # FIXME: find a better way to do this that works for both direct call and module
 # import e.g. tox
 try:
-    from .utils import are_tests_supported, find_image_comparison, result_image_folder
+    from .utils import (
+        are_tests_supported,
+        find_image_comparison,
+        find_open_image_png_function,
+        result_image_folder,
+    )
 except ImportError:
-    from utils import are_tests_supported, find_image_comparison, result_image_folder
+    from utils import (
+        are_tests_supported,
+        find_image_comparison,
+        find_open_image_png_function,
+        result_image_folder,
+    )
 
 
 image_comparison = find_image_comparison()
@@ -129,10 +139,49 @@ class ClusteringTestRunner(unittest.TestCase):
         )
 
 
+class DendrogramTestRunner(unittest.TestCase):
+    @classmethod
+    def setUpClass(cls):
+        supported, msg = are_tests_supported()
+        if not supported:
+            raise unittest.SkipTest(f"{msg}, skipping tests")
+        result_image_folder.mkdir(parents=True, exist_ok=True)
+
+    def test_orientations(self):
+        # Complete binary tree with 8 leaves
+        merges = [(0, 1), (2, 3), (4, 5), (6, 7), (8, 9), (10, 11), (12, 13)]
+        load_image = find_open_image_png_function()
+
+        # The half of the image that contains the leaves and their labels must
+        # have more ink than the one that contains the root. This does not
+        # depend on the fonts, unlike comparisons with a baseline image.
+        for orientation in ("lr", "rl", "tb", "bt"):
+            with self.subTest(orientation=orientation):
+                target = result_image_folder / f"dendrogram_{orientation}.png"
+                plot(
+                    VertexDendrogram(Graph(8), merges),
+                    target=target,
+                    backend="cairo",
+                    bbox=(200, 200),
+                    orientation=orientation,
+                )
+                ink = 255.0 - load_image(target)[:, :, :3].mean(axis=2)
+                left, right = ink[:, :100].sum(), ink[:, 100:].sum()
+                top, bottom = ink[:100, :].sum(), ink[100:, :].sum()
+                leaf_side, root_side = {
+                    "lr": (left, right),
+                    "rl": (right, left),
+                    "tb": (top, bottom),
+                    "bt": (bottom, top),
+                }[orientation]
+                self.assertGreater(leaf_side, 1.2 * root_side)
+
+
 def suite():
     graph = unittest.defaultTestLoader.loadTestsFromTestCase(GraphTestRunner)
     clustering = unittest.defaultTestLoader.loadTestsFromTestCase(ClusteringTestRunner)
-    return unittest.TestSuite([graph, clustering])
+    dendrogram = unittest.defaultTestLoader.loadTestsFromTestCase(DendrogramTestRunner)
+    return unittest.TestSuite([graph, clustering, dendrogram])
 
 
 def test():

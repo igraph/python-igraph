@@ -221,7 +221,7 @@ class CairoDendrogramDrawer(AbstractCairoDrawer):
             for idx in range(dendro._nitems):
                 x = layout[idx][0] - item_boxes[idx][0] / 2.0
                 y = layout[idx][1] + sgn * item_boxes[idx][1]
-                dendro._plot_item(dendro, context, horiz, idx, x, y)
+                self._plot_item(dendro, context, horiz, idx, x, y)
 
         # Draw dendrogram lines
         if not horiz:
