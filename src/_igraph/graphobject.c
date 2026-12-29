@@ -13694,6 +13694,7 @@ PyObject *igraphmodule_Graph_community_spinglass(igraphmodule_GraphObject *self,
   double gamma_minus = 1;
   igraph_vector_t *weights = NULL;
   igraph_vector_int_t membership;
+  igraph_real_t quality;
 
   if (!PyArg_ParseTupleAndKeywords(args, kwds, "|OnpdddOdOO$O", kwlist,
         &weights_o, &spins, &parupdate_o, &start_temp, &stop_temp,
@@ -13747,7 +13748,7 @@ PyObject *igraphmodule_Graph_community_spinglass(igraphmodule_GraphObject *self,
   }
 
   if (igraph_community_spinglass(&self->g, weights,
-              NULL, NULL, &membership, NULL, spins,
+              &quality, NULL, &membership, NULL, spins,
               parupdate_o,
               start_temp, stop_temp, cool_fact,
               update_rule, gamma, impl, gamma_minus)) {
@@ -13767,8 +13768,11 @@ PyObject *igraphmodule_Graph_community_spinglass(igraphmodule_GraphObject *self,
 
   res = igraphmodule_vector_int_t_to_PyList(&membership);
   igraph_vector_int_destroy(&membership);
+  if (!res) {
+    return NULL;
+  }
 
-  return res;
+  return Py_BuildValue("Nd", res, (double) quality);
 }
 
 /**
@@ -19096,39 +19100,13 @@ struct PyMethodDef igraphmodule_Graph_methods[] = {
    "community_spinglass(weights=None, spins=25, parupdate=False, "
    "start_temp=1, stop_temp=0.01, cool_fact=0.99, update_rule=\"config\", "
    "gamma=1, implementation=\"orig\", gamma_minus=1)\n--\n\n"
-   "Finds the community structure of the graph according to the spinglass\n"
-   "community detection method of Reichardt & Bornholdt.\n\n"
-   "@param weights: edge weights to be used. Can be a sequence or iterable or\n"
-   "  even an edge attribute name.\n"
-   "@param spins: integer, the number of spins to use. This is the upper limit\n"
-   "  for the number of communities. It is not a problem to supply a\n"
-   "  (reasonably) big number here, in which case some spin states will be\n"
-   "  unpopulated.\n"
-   "@param parupdate: whether to update the spins of the vertices in parallel\n"
-   "  (synchronously) or not\n"
-   "@param start_temp: the starting temperature\n"
-   "@param stop_temp: the stop temperature\n"
-   "@param cool_fact: cooling factor for the simulated annealing\n"
-   "@param update_rule: specifies the null model of the simulation. Possible\n"
-   "  values are C{\"config\"} (a random graph with the same vertex degrees\n"
-   "  as the input graph) or C{\"simple\"} (a random graph with the same number\n"
-   "  of edges)\n"
-   "@param gamma: the gamma argument of the algorithm, specifying the balance\n"
-   "  between the importance of present and missing edges within a community.\n"
-   "  The default value of 1.0 assigns equal importance to both of them.\n"
-   "@param implementation: currently igraph contains two implementations for\n"
-   "  the spinglass community detection algorithm. The faster original\n"
-   "  implementation is the default. The other implementation is able to take\n"
-   "  into account negative weights, this can be chosen by setting\n"
-   "  C{implementation} to C{\"neg\"}.\n"
-   "@param gamma_minus: the resolution parameter for the negatively weighted\n"
-   "  edges. Smaller values lead to fewer negatively weighted edges within\n"
-   "  communities. If it is zero and all edge weights are negative, the\n"
-   "  algorithm reduces to a graph coloring algorithm, using the number of\n"
-   "  spins as the number of colors. This argument is ignored if the original\n"
-   "  implementation is used. Its former name, C{lambda_}, is deprecated, but\n"
-   "  it is still accepted as a keyword argument.\n"
-   "@return: the community membership vector.\n"
+   "Finds the community structure of the graph using the spinglass method of\n"
+   "Reichardt & Bornholdt.\n\n"
+   "Attention: this function is wrapped in a more convenient syntax in the\n"
+   "derived class L{Graph}. It is advised to use that instead of this version.\n"
+   "See L{Graph.community_spinglass()} for the description of the arguments.\n\n"
+   "@return: a tuple of the community membership vector and the quality\n"
+   "  of the partition, i.e. the value of the objective function.\n"
   },
   {"community_voronoi", 
     (PyCFunction) igraphmodule_Graph_community_voronoi, 

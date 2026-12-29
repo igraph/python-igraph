@@ -6,6 +6,10 @@
 
 - Added support for Python 3.15.
 
+- The result of `Graph.community_spinglass()` now has a `quality` attribute
+  with the value of the objective function that was optimized, as with
+  `Graph.community_leiden()`.
+
 ### Changed
 
 - Dropped support for Python 3.9 and 3.10 as they have reached their end of
@@ -39,6 +43,14 @@
   keyword argument, but it is deprecated.
 
 ### Fixed
+
+- The `modularity` attribute of the result of `Graph.community_spinglass()` did
+  not take the `gamma` argument into account, or the edge weights when they
+  were given as a positional argument.
+
+- Using the documented values `"orig"` and `"neg"` for the `implementation`
+  argument of `Graph.community_spinglass()` no longer gives a
+  `DeprecationWarning`.
 
 - Functions that read or write files did not release all resources associated
   with the file. On Windows, they failed with "fdopen() failed unexpectedly"

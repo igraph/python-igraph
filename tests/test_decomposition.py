@@ -1,6 +1,7 @@
 import math
 import random
 import unittest
+import warnings
 
 from igraph import (
     Clustering,
@@ -577,6 +578,217 @@ class CommunityTests(unittest.TestCase):
                 g.community_spinglass(gamma_minus=value, **kwds)
             with self.assertWarns(DeprecationWarning), self.assertRaises(TypeError):
                 g.community_spinglass(lambda_=value, **kwds)
+
+    def testSpinglassImplementationNames(self):
+        # Only the implementation for negative weights supports directed graphs
+        g = Graph.Full(3, directed=True)
+        with warnings.catch_warnings():
+            warnings.simplefilter("error")
+            for name in ("orig", "original"):
+                with self.assertRaises(NotImplementedError):
+                    g.community_spinglass(implementation=name)
+            for name in ("neg", "negative"):
+                g.community_spinglass(implementation=name)
+
+    def testSpinglassModularity(self):
+        random.seed(42)
+
+        g = Graph.Famous("Zachary")
+        weights = [1 + i % 3 for i in range(g.ecount())]
+        g.es["w"] = weights
+
+        def check(cl, **kwds):
+            expected = g.modularity(cl.membership, **kwds)
+            self.assertAlmostEqual(expected, cl.modularity, places=7)
+
+        # With update_rule="config", 'gamma' is the resolution parameter
+        check(g.community_spinglass(cool_fact=0.9))
+        check(g.community_spinglass(cool_fact=0.9, gamma=2), resolution=2)
+        for w in (weights, "w"):
+            check(
+                g.community_spinglass(weights=w, cool_fact=0.9, gamma=2),
+                weights=weights,
+                resolution=2,
+            )
+
+        # With update_rule="simple", ordinary modularity is reported
+        for rule in ("simple", "SIMPLE"):
+            check(
+                g.community_spinglass(
+                    weights=weights, cool_fact=0.9, update_rule=rule, gamma=2
+                ),
+                weights=weights,
+            )
+
+        # Positional arguments
+        args = (weights, 25, False, 1, 0.01, 0.9)
+        check(
+            g.community_spinglass(*args, "config", 2), weights=weights, resolution=2
+        )
+        check(g.community_spinglass(*args, "simple", 2), weights=weights)
+
+    def testSpinglassQuality(self):
+        random.seed(42)
+
+        g = Graph.Famous("Zachary")
+        weights = [1 + i % 3 for i in range(g.ecount())]
+        signed = [1 if i % 4 else -1 for i in range(g.ecount())]
+
+        # The equalities below hold for any partition, not only for the best one,
+        # so use fast cooling
+        kwds = {"cool_fact": 0.9}
+
+        # With update_rule="config", the objective is generalized modularity
+        for implementation in ("original", "negative"):
+            for w in (None, weights):
+                for gamma in (1, 2):
+                    cl = g.community_spinglass(
+                        weights=w, gamma=gamma, implementation=implementation, **kwds
+                    )
+                    self.assertAlmostEqual(
+                        cl.quality,
+                        g.modularity(cl.membership, weights=w, resolution=gamma),
+                        places=7,
+                    )
+                    self.assertAlmostEqual(cl.quality, cl.modularity, places=7)
+
+        # Directed modularity is used for directed graphs
+        dg = g.copy()
+        dg.to_directed("acyclic")
+        cl = dg.community_spinglass(
+            weights=weights, implementation="negative", **kwds
+        )
+        self.assertAlmostEqual(
+            cl.quality, dg.modularity(cl.membership, weights=weights), places=7
+        )
+        self.assertAlmostEqual(cl.quality, cl.modularity, places=7)
+
+        # With update_rule="simple", the null model is an Erdos-Renyi graph
+        n, m = g.vcount(), sum(weights)
+        p = 2 * m / (n * (n - 1))
+        for gamma in (1, 2):
+            cl = g.community_spinglass(
+                weights=weights, update_rule="simple", gamma=gamma, **kwds
+            )
+            internal = sum(
+                w
+                for e, w in zip(g.es, weights)
+                if cl.membership[e.source] == cl.membership[e.target]
+            )
+            pairs = sum(size * (size - 1) for size in cl.sizes())
+            self.assertAlmostEqual(
+                cl.quality, (2 * internal - gamma * p * pairs) / (2 * m), places=7
+            )
+
+        # Negative weights
+        cl = g.community_spinglass(
+            weights=signed,
+            implementation="negative",
+            gamma=1.5,
+            gamma_minus=0.5,
+            **kwds,
+        )
+        pos = [max(w, 0) for w in signed]
+        neg = [max(-w, 0) for w in signed]
+        q_pos = g.modularity(cl.membership, weights=pos, resolution=1.5)
+        q_neg = g.modularity(cl.membership, weights=neg, resolution=0.5)
+        self.assertAlmostEqual(
+            cl.quality,
+            (sum(pos) * q_pos - sum(neg) * q_neg) / (sum(pos) + sum(neg)),
+            places=7,
+        )
+        self.assertIsNone(cl.modularity)
+
+        # Trivial cases
+        for n in (0, 1):
+            cl = Graph(n).community_spinglass()
+            self.assertEqual([0] * n, cl.membership)
+            self.assertTrue(math.isnan(cl.quality))
+
+    def testSpinglassInputs(self):
+        random.seed(42)
+
+        def best(g, **kwds):
+            # The method is stochastic, take the best of several runs
+            return max(
+                (g.community_spinglass(**kwds) for _ in range(5)),
+                key=lambda cl: cl.quality,
+            )
+
+        # Directed graphs are supported only by one of the implementations
+        g = Graph.Full(5, directed=True) + Graph.Full(5, directed=True)
+        g.add_edge(0, 5)
+        expected = [0] * 5 + [1] * 5
+        with self.assertRaises(NotImplementedError):
+            g.community_spinglass()
+        cl = best(g, implementation="negative")
+        self.assertMembershipsEqual(cl, expected)
+        cl = best(g.as_undirected(mode="each"))
+        self.assertMembershipsEqual(cl, expected)
+
+        # Disconnected graphs are supported
+        g = Graph.Full(5) + Graph.Full(5)
+        for implementation in ("original", "negative"):
+            cl = best(g, implementation=implementation)
+            self.assertMembershipsEqual(cl, expected)
+            self.assertAlmostEqual(0.5, cl.quality, places=7)
+
+        # Self-loops are not supported
+        g = Graph.Full(5)
+        g.add_edge(0, 0)
+        for implementation in ("original", "negative"):
+            with self.assertRaises(InternalError):
+                g.community_spinglass(implementation=implementation)
+
+        # At least one edge with non-zero weight is needed, and weights must be finite
+        with self.assertRaises(InternalError):
+            Graph(3).community_spinglass()
+        g = Graph.Full(3)
+        for weights in ([0, 0, 0], [1, 1, math.nan], [1, 1, math.inf]):
+            with self.assertRaises(InternalError):
+                g.community_spinglass(weights=weights)
+
+        # All parallel edges are taken into account
+        g = Graph([(0, 1), (1, 2), (2, 3), (3, 4), (4, 5), (5, 0)])
+        g.add_edges([(0, 1), (2, 3), (4, 5)] * 4)
+        for implementation in ("original", "negative"):
+            cl = best(g, implementation=implementation)
+            self.assertMembershipsEqual(cl, [0, 0, 1, 1, 2, 2])
+
+        # Reciprocal edges are taken into account
+        g = Graph([(0, 1), (1, 2), (2, 3), (3, 4), (4, 5), (5, 0)], directed=True)
+        g.add_edges([(1, 0), (3, 2), (5, 4)])
+        cl = best(g, weights=[1] * 6 + [4] * 3, implementation="negative")
+        self.assertMembershipsEqual(cl, [0, 0, 1, 1, 2, 2])
+
+        # Negative weights are supported only by one of the implementations, and
+        # they place vertices in different communities
+        g = Graph.Full(6)
+        weights = [1 if e.source // 3 == e.target // 3 else -1 for e in g.es]
+        with self.assertRaises(InternalError):
+            g.community_spinglass(weights=weights)
+        cl = best(g, weights=weights, implementation="negative")
+        self.assertMembershipsEqual(cl, [0, 0, 0, 1, 1, 1])
+
+        # This implementation has only one null model and no parallel updates
+        g = Graph.Full(3)
+        with self.assertRaises(NotImplementedError):
+            g.community_spinglass(implementation="negative", update_rule="simple")
+        with self.assertRaises(NotImplementedError):
+            g.community_spinglass(implementation="negative", parupdate=True)
+
+        # Graph coloring
+        g = Graph.Famous("Petersen")
+        cl = best(
+            g,
+            weights=[-1] * g.ecount(),
+            implementation="negative",
+            gamma_minus=0,
+            spins=3,
+        )
+        self.assertAlmostEqual(0, cl.quality, places=7)
+        for edge in g.es:
+            self.assertNotEqual(cl.membership[edge.source], cl.membership[edge.target])
 
     def testVoronoi(self):
         # Test 1: Two disconnected cliques - should find exactly 2 communities
