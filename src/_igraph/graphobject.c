@@ -15946,22 +15946,28 @@ struct PyMethodDef igraphmodule_Graph_methods[] = {
   /* interface to igraph_eccentricity */
   {"eccentricity", (PyCFunction) igraphmodule_Graph_eccentricity,
    METH_VARARGS | METH_KEYWORDS,
-   "eccentricity(vertices=None, mode=\"all\", weights=None)\n--\n\n"
+   "eccentricity(vertices=None, mode=\"out\", weights=None)\n--\n\n"
    "Calculates the eccentricities of given vertices in a graph.\n\n"
-   "The eccentricity of a vertex is calculated by measuring the\n"
-   "shortest distance from (or to) the vertex, to (or from) all other\n"
-   "vertices in the graph, and taking the maximum.\n\n"
+   "The eccentricity of a vertex is the largest shortest path distance from\n"
+   "(or to) the vertex, to (or from) any other vertex in the graph. Vertices\n"
+   "that are not reachable from (or cannot reach) the given vertex are ignored.\n"
+   "In particular, the eccentricity of an isolated vertex is zero.\n\n"
    "@param vertices: the vertices for which the eccentricity scores must\n"
    "  be returned. If C{None}, uses all of the vertices in the graph.\n"
-   "@param mode: must be one of C{\"in\"}, C{\"out\"} and C{\"all\"}. C{\"in\"} means\n"
-   "  that edge directions are followed; C{\"out\"} means that edge directions\n"
-   "  are followed the opposite direction; C{\"all\"} means that directions are\n"
-   "  ignored. The argument has no effect for undirected graphs.\n"
+   "@param mode: what kind of paths to consider for the calculation in case\n"
+   "  of directed graphs. C{\"out\"} considers paths that follow edge\n"
+   "  directions, i.e. distances from the given vertex; C{\"in\"} considers\n"
+   "  paths that follow the opposite edge directions, i.e. distances to the\n"
+   "  given vertex; C{\"all\"} ignores edge directions. The argument is\n"
+   "  ignored for undirected graphs.\n"
    "@param weights: a list containing the edge weights. It can also be\n"
    "  an attribute name (edge weights are retrieved from the given\n"
-   "  attribute) or C{None} (all edges have equal weight).\n"
+   "  attribute) or C{None} (all edges have equal weight). Weights must be\n"
+   "  non-negative and must not be NaN. Edges with infinite weight are\n"
+   "  ignored.\n"
    "@return: the calculated eccentricities in a list, or a single number if\n"
-   "  a single vertex was supplied.\n"},
+   "  a single vertex was supplied.\n"
+   "@see: L{radius()}\n"},
 
   /* interface to igraph_edge_betweenness, igraph_edge_betweenness_cutoff and igraph_edge_betweenness_subset */
   {"edge_betweenness", (PyCFunction) igraphmodule_Graph_edge_betweenness,
