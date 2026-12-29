@@ -705,6 +705,91 @@ class CommunityTests(unittest.TestCase):
             self.assertEqual([0] * n, cl.membership)
             self.assertTrue(math.isnan(cl.quality))
 
+    def testSpinglassInputs(self):
+        random.seed(42)
+
+        def best(g, **kwds):
+            # The method is stochastic, take the best of several runs
+            return max(
+                (g.community_spinglass(**kwds) for _ in range(5)),
+                key=lambda cl: cl.quality,
+            )
+
+        # Directed graphs are supported only by one of the implementations
+        g = Graph.Full(5, directed=True) + Graph.Full(5, directed=True)
+        g.add_edge(0, 5)
+        expected = [0] * 5 + [1] * 5
+        with self.assertRaises(NotImplementedError):
+            g.community_spinglass()
+        cl = best(g, implementation="negative")
+        self.assertMembershipsEqual(cl, expected)
+        cl = best(g.as_undirected(mode="each"))
+        self.assertMembershipsEqual(cl, expected)
+
+        # Disconnected graphs are supported
+        g = Graph.Full(5) + Graph.Full(5)
+        for implementation in ("original", "negative"):
+            cl = best(g, implementation=implementation)
+            self.assertMembershipsEqual(cl, expected)
+            self.assertAlmostEqual(0.5, cl.quality, places=7)
+
+        # Self-loops are not supported
+        g = Graph.Full(5)
+        g.add_edge(0, 0)
+        for implementation in ("original", "negative"):
+            with self.assertRaises(InternalError):
+                g.community_spinglass(implementation=implementation)
+
+        # At least one edge with non-zero weight is needed, and weights must be finite
+        with self.assertRaises(InternalError):
+            Graph(3).community_spinglass()
+        g = Graph.Full(3)
+        for weights in ([0, 0, 0], [1, 1, math.nan], [1, 1, math.inf]):
+            with self.assertRaises(InternalError):
+                g.community_spinglass(weights=weights)
+
+        # All parallel edges are taken into account
+        g = Graph([(0, 1), (1, 2), (2, 3), (3, 4), (4, 5), (5, 0)])
+        g.add_edges([(0, 1), (2, 3), (4, 5)] * 4)
+        for implementation in ("original", "negative"):
+            cl = best(g, implementation=implementation)
+            self.assertMembershipsEqual(cl, [0, 0, 1, 1, 2, 2])
+
+        # Reciprocal edges are taken into account
+        g = Graph([(0, 1), (1, 2), (2, 3), (3, 4), (4, 5), (5, 0)], directed=True)
+        g.add_edges([(1, 0), (3, 2), (5, 4)])
+        cl = best(g, weights=[1] * 6 + [4] * 3, implementation="negative")
+        self.assertMembershipsEqual(cl, [0, 0, 1, 1, 2, 2])
+
+        # Negative weights are supported only by one of the implementations, and
+        # they place vertices in different communities
+        g = Graph.Full(6)
+        weights = [1 if e.source // 3 == e.target // 3 else -1 for e in g.es]
+        with self.assertRaises(InternalError):
+            g.community_spinglass(weights=weights)
+        cl = best(g, weights=weights, implementation="negative")
+        self.assertMembershipsEqual(cl, [0, 0, 0, 1, 1, 1])
+
+        # This implementation has only one null model and no parallel updates
+        g = Graph.Full(3)
+        with self.assertRaises(NotImplementedError):
+            g.community_spinglass(implementation="negative", update_rule="simple")
+        with self.assertRaises(NotImplementedError):
+            g.community_spinglass(implementation="negative", parupdate=True)
+
+        # Graph coloring
+        g = Graph.Famous("Petersen")
+        cl = best(
+            g,
+            weights=[-1] * g.ecount(),
+            implementation="negative",
+            gamma_minus=0,
+            spins=3,
+        )
+        self.assertAlmostEqual(0, cl.quality, places=7)
+        for edge in g.es:
+            self.assertNotEqual(cl.membership[edge.source], cl.membership[edge.target])
+
     def testVoronoi(self):
         # Test 1: Two disconnected cliques - should find exactly 2 communities
         g = Graph.Full(5) + Graph.Full(5)  # Two separate complete graphs
