@@ -40,6 +40,11 @@
 
 ### Fixed
 
+- `Graph.Formula()` no longer depends on clause order when a formula mixes
+  undirected and directed edge operators: undirected clauses are dropped
+  whenever the formula is directed, even if they appear before the first
+  arrowhead. (#920)
+
 - Functions that read or write files did not release all resources associated
   with the file. On Windows, they failed with "fdopen() failed unexpectedly"
   after about 500 calls. On other platforms, they leaked memory. (#779)

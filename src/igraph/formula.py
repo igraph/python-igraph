@@ -189,7 +189,7 @@ def construct_graph_from_formula(cls, formula=None, attr="name", simplify=True):
     if formula is None:
         return cls(0, vertex_attrs={attr: []})
 
-    vertex_ids, edges, directed = UniqueIdGenerator(), [], False
+    vertex_ids, edges, undirected_edges, directed = UniqueIdGenerator(), [], [], False
     # Loop over each part in the formula
     for part in re.compile(r"[,\n]").split(formula):
         # Strip leading and trailing whitespace in the part
@@ -199,10 +199,12 @@ def construct_graph_from_formula(cls, formula=None, attr="name", simplify=True):
             start_ids = [vertex_ids[name] for name in start_names]
             end_ids = [vertex_ids[name] for name in end_names]
             if not arrowheads[0] and not arrowheads[1]:
-                # This is an undirected edge. Do we have a directed graph?
-                if not directed:
-                    # Nope, add the edge
-                    edges.extend((id1, id2) for id1 in start_ids for id2 in end_ids)
+                # This is an undirected edge. Collect it separately: it is
+                # only kept if the formula turns out to be undirected as a
+                # whole, regardless of where directed clauses appear.
+                undirected_edges.extend(
+                    (id1, id2) for id1 in start_ids for id2 in end_ids
+                )
             else:
                 # This is a directed edge
                 directed = True
@@ -210,6 +212,9 @@ def construct_graph_from_formula(cls, formula=None, attr="name", simplify=True):
                     edges.extend((id1, id2) for id1 in start_ids for id2 in end_ids)
                 if arrowheads[0]:
                     edges.extend((id2, id1) for id1 in start_ids for id2 in end_ids)
+
+    if not directed:
+        edges = undirected_edges
 
     # Grab the vertex names into a list
     vertex_attrs = {}
