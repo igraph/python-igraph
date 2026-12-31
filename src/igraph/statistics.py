@@ -143,7 +143,7 @@ class Histogram:
             if not create:
                 result = None
             else:
-                self._min = int(num / self._bin_width) * self._bin_width
+                self._min = math.floor(num / self._bin_width) * self._bin_width
                 self._max = self._min + self._bin_width
                 self._bins = [0]
                 result = 0
