@@ -4279,6 +4279,91 @@ PyObject *igraphmodule_Graph_average_path_length(igraphmodule_GraphObject *
 }
 
 /** \ingroup python_interface_graph
+ * \brief Calculates the global efficiency of a graph.
+ * \sa igraph_global_efficiency
+ */
+PyObject *igraphmodule_Graph_global_efficiency(igraphmodule_GraphObject *self,
+    PyObject *args, PyObject *kwds) {
+  static char *kwlist[] = { "directed", "weights", NULL };
+  int directed = 1;
+  PyObject *weights_o = Py_None;
+  igraph_vector_t *weights = NULL;
+  igraph_real_t res;
+  igraph_error_t err;
+
+  if (!PyArg_ParseTupleAndKeywords(args, kwds, "|pO", kwlist,
+                                   &directed, &weights_o)) {
+    return NULL;
+  }
+  if (igraphmodule_attrib_to_vector_t(weights_o, self, &weights, ATTRIBUTE_TYPE_EDGE)) {
+    return NULL;
+  }
+
+  err = igraph_global_efficiency(&self->g, weights, &res, directed);
+  if (weights) {
+    igraph_vector_destroy(weights);
+    free(weights);
+  }
+  if (err) {
+    return igraphmodule_handle_igraph_error();
+  }
+  return PyFloat_FromDouble(res);
+}
+
+/** \ingroup python_interface_graph
+ * \brief Calculates the local efficiency around selected vertices.
+ * \sa igraph_local_efficiency
+ */
+PyObject *igraphmodule_Graph_local_efficiency(igraphmodule_GraphObject *self,
+    PyObject *args, PyObject *kwds) {
+  static char *kwlist[] = { "vertices", "mode", "directed", "weights", NULL };
+  PyObject *vobj = Py_None, *mode_o = Py_None, *weights_o = Py_None;
+  int directed = 1;
+  igraph_neimode_t mode = IGRAPH_ALL;
+  igraph_bool_t return_single = false;
+  igraph_vs_t vs;
+  igraph_vector_t *weights = NULL, res;
+  PyObject *result = NULL;
+
+  if (!PyArg_ParseTupleAndKeywords(args, kwds, "|OOpO", kwlist,
+                                   &vobj, &mode_o, &directed, &weights_o)) {
+    return NULL;
+  }
+  if (igraphmodule_PyObject_to_neimode_t(mode_o, &mode)) {
+    return NULL;
+  }
+  if (igraphmodule_PyObject_to_vs_t(vobj, &vs, &self->g, &return_single, 0)) {
+    return NULL;
+  }
+  if (igraph_vector_init(&res, 0)) {
+    igraph_vs_destroy(&vs);
+    return igraphmodule_handle_igraph_error();
+  }
+
+  if (igraphmodule_attrib_to_vector_t(weights_o, self, &weights, ATTRIBUTE_TYPE_EDGE)) {
+    igraph_vector_destroy(&res);
+    igraph_vs_destroy(&vs);
+    return NULL;
+  }
+
+  if (igraph_local_efficiency(&self->g, weights, &res, vs, directed, mode)) {
+    igraphmodule_handle_igraph_error();
+  } else if (return_single) {
+    result = PyFloat_FromDouble(VECTOR(res)[0]);
+  } else {
+    result = igraphmodule_vector_t_to_PyList(&res, IGRAPHMODULE_TYPE_FLOAT);
+  }
+
+  if (weights) {
+    igraph_vector_destroy(weights);
+    free(weights);
+  }
+  igraph_vector_destroy(&res);
+  igraph_vs_destroy(&vs);
+  return result;
+}
+
+/** \ingroup python_interface_graph
  * \brief Calculates the betweennesses of some vertices in a graph.
  * \return the betweennesses as a list (or a single float)
  * \sa igraph_betweenness
@@ -15601,6 +15686,36 @@ struct PyMethodDef igraphmodule_Graph_methods[] = {
    "@param weights: edge weights to be used. Can be a sequence or iterable or\n"
    "  even an edge attribute name.\n"
    "@return: the average path length in the graph\n"},
+
+  /* interface to igraph_global_efficiency */
+  {"global_efficiency", (PyCFunction) igraphmodule_Graph_global_efficiency,
+   METH_VARARGS | METH_KEYWORDS,
+   "global_efficiency(directed=True, weights=None)\n--\n\n"
+   "Calculates the mean inverse shortest path length over all ordered\n"
+   "pairs of distinct vertices. Unreachable pairs contribute zero.\n\n"
+   "@param directed: whether paths must follow edge directions.\n"
+   "@param weights: non-negative edge lengths as a sequence or an edge\n"
+   "  attribute name. If C{None}, each edge has unit length.\n"
+   "@return: the global efficiency, or NaN for fewer than two vertices.\n"
+   "@see: L{local_efficiency()}, L{average_path_length()}\n"},
+
+  /* interface to igraph_local_efficiency */
+  {"local_efficiency", (PyCFunction) igraphmodule_Graph_local_efficiency,
+   METH_VARARGS | METH_KEYWORDS,
+   "local_efficiency(vertices=None, mode=\"all\", directed=True, weights=None)\n--\n\n"
+   "Calculates the local efficiency around each selected vertex.\n\n"
+   "After removing the vertex, the inverse shortest path lengths between\n"
+   "its neighbors are averaged over ordered pairs of distinct neighbors.\n"
+   "Paths may pass through other vertices in the remaining graph. Unreachable\n"
+   "pairs contribute zero. Vertices with fewer than two neighbors score zero.\n\n"
+   "@param vertices: the vertices to consider, or C{None} for all vertices.\n"
+   "@param mode: use incoming (C{\"in\"}), outgoing (C{\"out\"}) or all\n"
+   "  neighbors (C{\"all\"}) in directed graphs.\n"
+   "@param directed: whether paths between neighbors must follow edge directions.\n"
+   "@param weights: non-negative edge lengths as a sequence or an edge\n"
+   "  attribute name. If C{None}, each edge has unit length.\n"
+   "@return: a list of local efficiencies, or a float for a single vertex.\n"
+   "@see: L{global_efficiency()}\n"},
 
   /* interface to igraph_authority_score */
   {"authority_score", (PyCFunction)igraphmodule_Graph_authority_score,

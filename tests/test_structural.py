@@ -53,6 +53,31 @@ class SimplePropertiesTests(unittest.TestCase):
         d = self.tree.farthest_points(weights=weights)
         self.assertTrue(d == (13, 6, 15) or d == (6, 13, 15))
 
+    def testGlobalEfficiency(self):
+        graph = Graph(3, [(0, 1), (1, 2)], directed=True)
+        self.assertAlmostEqual(graph.global_efficiency(), 5 / 12)
+        self.assertAlmostEqual(graph.global_efficiency(directed=False), 5 / 6)
+        self.assertAlmostEqual(graph.global_efficiency(weights=[2, 2]), 5 / 24)
+        self.assertEqual(self.gempty.global_efficiency(), 0)
+        self.assertTrue(isnan(Graph(1).global_efficiency()))
+        self.assertRaises(InternalError, graph.global_efficiency, weights=[1, -1])
+
+    def testLocalEfficiency(self):
+        # In a four-cycle, the two neighbors can still reach one another
+        # through the opposite vertex after the focal vertex is removed.
+        self.assertEqual(Graph.Ring(4).local_efficiency(), [0.5] * 4)
+        self.assertEqual(Graph(2, [(0, 1)]).local_efficiency(), [0, 0])
+
+        graph = Graph(3, [(0, 1), (0, 2), (1, 2)], directed=True)
+        self.assertEqual(graph.local_efficiency(0, mode="out"), 0.5)
+        self.assertEqual(graph.local_efficiency(0, mode="in"), 0)
+        self.assertEqual(graph.local_efficiency(0, directed=False), 1)
+        self.assertRaises(InternalError, graph.local_efficiency, weights=[1, 2])
+        graph.es["length"] = [2, 3, 4]
+        self.assertEqual(
+            graph.local_efficiency([2, 0], weights="length"), [0.25, 0.125]
+        )
+
     def testEccentricity(self):
         self.assertEqual(self.gfull.eccentricity(), [1] * self.gfull.vcount())
         self.assertEqual(self.gempty.eccentricity(), [0] * self.gempty.vcount())
