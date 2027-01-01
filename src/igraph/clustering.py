@@ -1560,7 +1560,9 @@ def split_join_distance(comm1, comm2, remove_none=False):
     return igraph._igraph._split_join_distance(vec1, vec2)
 
 
-def _biconnected_components(graph, return_articulation_points=False):
+def _biconnected_components(
+    graph, return_articulation_points=False, return_edges=False
+):
     """\
     Calculates the biconnected components of the graph.
 
@@ -1568,7 +1570,7 @@ def _biconnected_components(graph, return_articulation_points=False):
     incident edges) does not disconnect it. A biconnected component is a
     maximal biconnected subgraph. Edge directions are ignored.
 
-    Every edge belongs to exactly one biconnected component, but a vertex
+    Every non-loop edge belongs to exactly one biconnected component, but a vertex
     may belong to several. igraph considers two vertices connected by an
     edge as biconnected, while some authors do not. Components consisting
     of a single vertex are not considered biconnected, so isolated vertices
@@ -1579,10 +1581,18 @@ def _biconnected_components(graph, return_articulation_points=False):
     @param return_articulation_points: whether to return the articulation
       points as well. A vertex is an articulation point if its removal
       increases the number of connected components of the graph.
-    @return: a L{VertexCover} object describing the biconnected components,
-      and optionally the list of articulation points as well
+    @param return_edges: whether to return each component as a list of edge
+      IDs instead of a set of vertices. Self-loops are ignored.
+    @return: a L{VertexCover} by default, or a list of lists of edge IDs
+      if C{return_edges} is true. If C{return_articulation_points} is true,
+      the result is paired with the list of articulation points.
     @see: L{is_biconnected()}, L{articulation_points()}
     """
+    if return_edges:
+        return GraphBase.biconnected_components(
+            graph, return_articulation_points, return_edges=True
+        )
+
     if return_articulation_points:
         trees, aps = GraphBase.biconnected_components(graph, True)
     else:

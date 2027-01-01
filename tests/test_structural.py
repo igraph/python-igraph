@@ -265,6 +265,17 @@ class BiconnectedComponentTests(unittest.TestCase):
             len(s) == 2 and s[0] == [2, 4, 5] and s[1] == [0, 1, 2, 3] and ap == [2]
         )
 
+    def testBiconnectedComponentEdges(self):
+        blocks, points = self.g3.biconnected_components(True, return_edges=True)
+        self.assertCountEqual(map(sorted, blocks), [[0, 1, 2, 3], [4, 5, 6]])
+        self.assertEqual(points, [2])
+        self.assertEqual(self.g5.blocks(return_edges=True), [])
+
+    def testBiconnectedComponentParallelEdges(self):
+        graph = Graph(3, [(0, 1), (1, 0), (1, 2), (2, 2)], directed=True)
+        blocks = graph.biconnected_components(return_edges=True)
+        self.assertCountEqual(map(sorted, blocks), [[0, 1], [2]])
+
     def testArticulationPoints(self):
         self.assertTrue(self.g1.articulation_points() == [])
         self.assertTrue(self.g2.cut_vertices() == [1, 2, 3])

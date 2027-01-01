@@ -4462,7 +4462,7 @@ PyObject *igraphmodule_Graph_bibcoupling(igraphmodule_GraphObject * self,
 
 /** \ingroup python_interface_graph
  * \brief Calculates the biconnected components of a graph.
- * \return the list of spanning trees of biconnected components in a PyObject
+ * \return spanning tree or full edge lists, optionally with articulation points
  * \sa igraph_biconnected_components
  */
 PyObject *igraphmodule_Graph_biconnected_components(igraphmodule_GraphObject *self,
@@ -4471,12 +4471,12 @@ PyObject *igraphmodule_Graph_biconnected_components(igraphmodule_GraphObject *se
   igraph_vector_int_t points;
   igraph_bool_t return_articulation_points;
   igraph_int_t no;
-  int aps = 0;
+  int aps = 0, return_edges = 0;
   PyObject *result_o;
 
-  static char* kwlist[] = {"return_articulation_points", NULL};
+  static char* kwlist[] = {"return_articulation_points", "return_edges", NULL};
 
-  if (!PyArg_ParseTupleAndKeywords(args, kwds, "|p", kwlist, &aps)) return NULL;
+  if (!PyArg_ParseTupleAndKeywords(args, kwds, "|pp", kwlist, &aps, &return_edges)) return NULL;
   return_articulation_points = aps;
 
   if (igraph_vector_int_list_init(&components, 0)) {
@@ -4491,7 +4491,9 @@ PyObject *igraphmodule_Graph_biconnected_components(igraphmodule_GraphObject *se
     }
   }
 
-  if (igraph_biconnected_components(&self->g, &no, &components, 0, 0, return_articulation_points ? &points : 0)) {
+  if (igraph_biconnected_components(&self->g, &no,
+        return_edges ? NULL : &components, return_edges ? &components : NULL,
+        NULL, return_articulation_points ? &points : NULL)) {
     igraphmodule_handle_igraph_error();
     igraph_vector_int_list_destroy(&components);
     if (return_articulation_points) igraph_vector_int_destroy(&points);
@@ -15645,12 +15647,12 @@ struct PyMethodDef igraphmodule_Graph_methods[] = {
   /* interface to biconnected_components */
   {"biconnected_components", (PyCFunction) igraphmodule_Graph_biconnected_components,
    METH_VARARGS | METH_KEYWORDS,
-   "biconnected_components(return_articulation_points=False)\n--\n\n"
+   "biconnected_components(return_articulation_points=False, return_edges=False)\n--\n\n"
    "Calculates the biconnected components of the graph.\n\n"
    "A graph is biconnected if the removal of any single vertex (and its\n"
    "incident edges) does not disconnect it. A biconnected component is a\n"
    "maximal biconnected subgraph. Edge directions are ignored.\n\n"
-   "Every edge belongs to exactly one biconnected component, but a vertex\n"
+   "Every non-loop edge belongs to exactly one biconnected component, but a vertex\n"
    "may belong to several. igraph considers two vertices connected by an\n"
    "edge as biconnected, while some authors do not. Components consisting\n"
    "of a single vertex are not considered biconnected, so isolated vertices\n"
@@ -15660,8 +15662,9 @@ struct PyMethodDef igraphmodule_Graph_methods[] = {
    "@param return_articulation_points: whether to return the articulation\n"
    "  points as well. A vertex is an articulation point if its removal\n"
    "  increases the number of connected components of the graph.\n"
-   "@return: a list of lists containing edge indices making up spanning trees\n"
-   "  of the biconnected components (one spanning tree for each component)\n"
+   "@param return_edges: whether to return all non-loop edges in each\n"
+   "  component instead of just the edges of a spanning tree.\n"
+   "@return: a list of lists of edge indices, one list per component,\n"
    "  and optionally the list of articulation points\n"
    "@see: L{is_biconnected()}, L{articulation_points()}"
   },

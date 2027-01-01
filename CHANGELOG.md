@@ -4,6 +4,9 @@
 
 ### Added
 
+- `Graph.biconnected_components()` and `Graph.blocks()` can now return the
+  edge IDs in each component with `return_edges=True` (#619).
+
 - Added support for Python 3.15.
 
 ### Changed
