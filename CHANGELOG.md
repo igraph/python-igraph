@@ -4,6 +4,9 @@
 
 ### Added
 
+- Added `Graph.global_efficiency()` and `Graph.local_efficiency()` to measure
+  network efficiency using inverse shortest path lengths. (#761)
+
 - Added support for Python 3.15.
 
 ### Changed
